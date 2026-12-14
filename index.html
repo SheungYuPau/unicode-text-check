@@ -1,0 +1,1566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>文本检查与双稿对比 · 3.1 离线版</title>
+<style>
+:root{color-scheme:light;--ink:#132b40;--muted:#51677c;--line:#d8e1e9;--paper:#fff;--fog:#f3f6f9;--accent:#155bba;--pale:#edf4ff;--calm:#006b58;--calmbg:#e5f5ed;--warn:#954500;--amber:#fff3e0;--risk:#ad3234;--rose:#fff0ee;--mark:#ffe6b9;--shadow:0 4px 15px #17345c06}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fog);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
+body,textarea{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+h1,h2,h3,p,pre{margin:0}
+h1{font-size:clamp(20px,2.4vw,26px);font-weight:720;letter-spacing:.01em;line-height:1.4}
+h2{font-size:17px;line-height:1.5}h3{font-size:15px}
+small,.small,footer{font-size:13px;color:var(--muted)}
+button,select,textarea,input{font:inherit;color:inherit;accent-color:var(--accent)}
+button,select,label,summary{cursor:pointer;touch-action:manipulation}
+button,select{font-size:14px;min-height:39px;padding:7px 13px;line-height:1.4;border:1px solid var(--line);border-radius:9px;background:var(--paper);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-weight:560}
+select{max-width:100%;min-width:0;padding-inline:9px;text-overflow:ellipsis}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+button:disabled{cursor:default;opacity:.48}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{color:white;background:#185dbd;border-color:#185dbd}
+button.primary:hover:not(:disabled){color:white;background:#0c4ea9}
+.ghost{background:none;border-color:transparent;color:var(--muted);padding-inline:7px}
+.soft{color:var(--accent);border-color:transparent;background:var(--pale)}
+.ico{flex-shrink:0;display:inline-block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#icons{position:absolute;height:0;width:0;overflow:hidden}
+main{width:min(1136px,95%);margin:auto;padding:28px 12px 25px}
+header,.bar,.row,.group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+header{margin-bottom:24px}
+.brand{height:43px;width:43px;border-radius:13px;display:grid;place-items:center;background:#195dbb;color:#fff;box-shadow:0 3px 7px #145cba20}
+.brand .ico{width:29px;height:29px;stroke-width:1.65}
+.version{font:600 12px/1.4 ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);padding:2px 6px;border-radius:6px}
+.private{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--calm);font-weight:560}
+.private .ico{width:16px;height:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.078fr);gap:18px;align-items:stretch}
+.card{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:var(--shadow)}
+.panel{display:flex;flex-direction:column;gap:13px}
+.panel>.bar:first-child{min-height:40px}
+textarea{background:var(--paper);width:100%;border:1px solid var(--line);border-radius:11px;padding:14px;resize:vertical;display:block;font-size:16px;line-height:1.83;tab-size:4;min-height:104px;white-space:pre-wrap}
+textarea::placeholder{color:var(--muted);opacity:.84}
+#entry{flex:1 1 auto;min-height:284px;height:clamp(306px,42vh,495px)}
+.panel.drag{border-color:var(--accent);background:var(--pale)}
+.footline{min-height:36px;gap:6px}
+.footline .row{gap:5px}
+#fileDesc{font-size:13px;padding:7px 11px;background:var(--pale);border-radius:8px}
+#scope{font-size:13px;color:var(--muted);line-height:1.6}
+#jsonoptions{display:grid;gap:6px}
+#jsonoptions select{width:100%}
+#status{border-radius:11px;background:var(--fog);padding:14px 15px;display:flex;gap:10px;align-items:flex-start}
+#status .ico{height:20px;width:20px;margin-top:3px}
+#status h3{font-size:16px}
+#status p{font-size:14px;line-height:1.65;margin-top:4px}
+#status.ok{background:var(--calmbg);color:var(--calm)}
+#status.warn{background:var(--amber);color:var(--warn)}
+#status.risk,#err{background:var(--rose);color:var(--risk)}
+#status.info{background:var(--pale);color:var(--accent)}
+#err{padding:10px 14px;border-radius:9px;margin-bottom:14px}
+.tabs{display:flex;gap:3px;background:var(--fog);padding:3px;border-radius:10px}
+.tabs button{flex:1;border:1px solid transparent;background:none;font-size:14px;color:var(--muted);min-height:34px;padding:6px 8px}
+.tabs button[aria-pressed=true]{background:var(--paper);color:var(--accent);border-color:var(--line);box-shadow:0 1px 3px #10234308}
+#view{background:var(--fog);padding:14px;border-radius:11px;min-height:156px;max-height:415px;flex:1;min-width:0;overflow:auto;font-size:16px;line-height:1.87;tab-size:4;white-space:pre-wrap;word-break:break-word;unicode-bidi:plaintext}
+#view.empty{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:14px;flex-direction:column;gap:10px}
+#view.empty .ico{color:var(--accent);width:37px;height:37px;stroke-width:1.3}
+#view.changes{white-space:normal;font-size:14px}
+#view mark,.diff mark,.tag{background:var(--mark);color:var(--warn);border-radius:4px;padding:2px 3px;font:650 .85em ui-monospace,monospace;unicode-bidi:isolate}
+#view mark.hard{background:var(--rose);color:var(--risk)}
+#view mark.note{background:var(--pale);color:var(--accent)}
+#view mark.done{background:var(--calmbg);color:var(--calm);font:inherit}
+.group,.row,.bar>*{min-width:0} .previewNote{color:var(--muted);font-size:13px;line-height:1.5}
+.actions button{min-height:44px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions #copy{flex:1}
+#manual{max-height:130px}
+.prefs{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:14px;align-items:center}
+.prefs label,.check{display:flex;align-items:center;gap:6px;min-height:33px}
+input[type=checkbox]{height:17px;width:17px;margin:0;flex-shrink:0}
+.section{margin-top:14px;padding:0}
+summary{list-style:none;font-weight:620;display:flex;align-items:center;gap:8px;min-height:54px;padding:13px 19px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";height:7px;width:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg);margin-left:auto;margin-right:3px;flex-shrink:0}
+details[open]>summary:after{transform:rotate(225deg)}
+summary .ico{color:var(--accent)}
+.content{padding:4px 19px 19px}
+.content p+p{margin-top:8px}
+#compareText{margin-block:10px}
+#comparison{margin-top:10px;line-height:1.7}
+#compTag{font-weight:450}
+.goodText{color:var(--calm)}
+.problem{color:var(--risk)}
+.noteText{color:var(--warn,#90510b)}
+.cmpRow{padding:12px 0 4px;border-top:1px solid var(--line,#ddd);margin-top:10px;overflow-wrap:anywhere}
+.cmpRow .context{margin:4px 0;line-height:1.6}
+#issues{display:flex;gap:6px;flex-wrap:wrap}
+#issues button{min-height:33px;white-space:normal;font-size:13px;padding:5px 10px}
+#issues .chosen{background:var(--pale);color:var(--accent);border-color:var(--accent)}
+#issues button b{font-weight:650}
+#rows{margin-top:11px}
+.finding{display:grid;grid-template-columns:minmax(115px, .28fr) minmax(0,1fr);padding:12px 0;gap:12px;align-items:start;border-top:1px solid var(--line);font-size:14px}
+.finding .desc{font-size:13px;color:var(--muted)}
+.context,.diff{font-family:ui-monospace,"Noto Sans Mono",monospace;font-size:14px;white-space:pre-wrap;line-height:1.8;unicode-bidi:isolate}
+.finding b{font-size:14px}
+.diff{border-bottom:1px solid var(--line);padding:9px 0}
+.diff:first-child{padding-top:0}
+.diff:last-child{border:0}
+.diff strong{color:var(--calm)}
+.dot{font-size:12px;background:var(--pale);color:var(--accent);padding:1px 8px;border-radius:20px}
+footer{padding:18px 3px 6px}
+#help{margin:0 0 15px}
+#help strong{color:var(--ink)}
+#help .content{font-size:14px}
+#help[open] summary{color:var(--accent)}
+code,.hash{font:13px/1.65 ui-monospace,monospace}
+.hash{word-break:break-all;color:var(--muted)}
+#message{position:fixed;z-index:2;bottom:22px;left:50%;width:max-content;max-width:92%;transform:translateX(-50%);background:#132e44;color:white;border-radius:12px;padding:12px 19px;box-shadow:0 6px 30px #0002;font-size:14px}
+a{color:var(--accent)}
+@media (max-width:790px){
+main{padding:16px 0 20px;width:calc(100% - 24px);max-width:640px}
+header{margin:0 1px 15px;gap:6px}
+header .group{gap:7px}
+.brand{width:35px;height:35px;border-radius:11px}.brand .ico{width:24px;height:24px}
+.version{display:none}.private{font-size:12px;gap:3px}
+#guide{padding:4px;gap:3px}
+.layout{grid-template-columns:minmax(0,1fr);gap:12px}
+.panel{padding:14px;gap:10px;border-radius:14px}
+.panel>.bar:first-child{min-height:34px}
+#entry{height:clamp(145px,23vh,239px);min-height:120px;padding:12px}
+#view{flex:1 1 auto;min-height:118px;max-height:262px;padding:12px}
+#status{padding:11px 12px;gap:7px}
+#status h3{font-size:15px}
+.actions{gap:6px}
+.actions button{padding:8px 10px}
+.card.section{border-radius:14px;margin-top:11px}
+summary{padding:11px 14px}.content{padding:0 14px 14px}
+.finding{grid-template-columns:minmax(0,1fr);gap:4px}
+.finding .desc{margin-bottom:2px}
+.finding>div:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button,select{min-height:36px;padding:6px 9px}
+#scope{max-width:65%;text-align:right}
+}
+@media(max-width:385px){header .private{font-size:0;gap:0}h1{font-size:19px}h2{font-size:16px}.group,.row{gap:5px}.actions button{font-size:13px}.actions #download .ico{display:none}#entry{height:145px}.tabs button{padding-inline:4px}}
+@media(prefers-color-scheme:dark){
+:root{color-scheme:dark;--ink:#e2eaf5;--muted:#b0c0d2;--line:#374961;--paper:#142436;--fog:#0c1927;--accent:#94bfff;--pale:#203b59;--calm:#94e4c8;--calmbg:#133a36;--warn:#ffc97e;--amber:#432f1c;--risk:#ffaaa5;--rose:#48262c;--mark:#503b22}
+}
+.modes{display:flex;gap:4px;margin:0 0 18px;padding:4px;background:var(--line);border-radius:13px;width:min(440px,100%)}.modes button{flex:1;border:0;min-height:43px;font-weight:650;background:transparent;color:var(--muted)}.modes button[aria-pressed=true]{background:var(--paper);color:var(--accent);box-shadow:0 1px 5px #10234316}
+.twin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.twin>*{min-width:0}#twinEdit{margin:11px 0}.twinInput{padding:14px}.twinInput .row{gap:2px}.twinInput textarea{margin:10px 0;height:clamp(124px,20vh,235px);min-height:100px;line-height:1.62;unicode-bidi:plaintext}.twinInput .bar:last-child{gap:4px}.twinInput.drag{border-color:var(--accent)}.twinInput select{font-size:13px}.pairOptions{justify-content:flex-start;gap:5px 22px;font-size:14px;margin:12px 0 5px}#duoError{color:var(--risk);padding:10px;background:var(--rose);border-radius:8px}.diffShell{margin:13px 0}.chip{display:inline-flex;align-items:center;justify-content:center;font:bold 14px/1 system-ui;width:25px;height:25px;border-radius:7px;margin-right:5px}.A{color:var(--risk);background:var(--rose)}.B{color:var(--calm);background:var(--calmbg)}
+#comparison{margin:12px 0}#choiceBar{border-top:1px solid var(--line);padding:12px 0 0;margin-top:10px;color:var(--muted);font-size:14px}
+.scopeNote{color:var(--muted);font-size:13px;line-height:1.6}.diffLead{margin:5px 0 10px;border-radius:10px;background:var(--pale);padding:12px 14px}.diffLead strong{color:var(--accent);font-size:16px;display:block}.diffLead .small{margin-top:4px}.diffLead.same{background:var(--calmbg)}.diffLead.same strong{color:var(--calm)}.diffLead.tail{background:var(--amber)}.diffLead.tail strong{color:var(--warn)}
+.advice{font-size:14px;color:var(--warn);background:var(--amber);padding:10px 12px;border-radius:9px;margin:10px 0}.toolRow,.navRow,.rowStart{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}.navRow{justify-content:space-between;gap:6px}.navRow .row{gap:5px}.navRow select,.toolRow select{max-width:100%}
+.navRow input{width:74px;text-align:center}.navRow input,.findWord{padding:7px 10px;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:var(--paper);min-height:39px;min-width:0;font-size:16px}.findWord{flex:1;width:100%;min-width:6em}
+.diffItem{padding:14px;border:1px solid var(--line);border-radius:13px;margin:10px 0}.diffHeading{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:10px;font-weight:680;font-size:16px}.diffHeading span{font-size:13px;color:var(--muted);font-weight:480}.delta{border-radius:10px;padding:11px;background:var(--fog);display:flex;flex-direction:column;gap:7px}.delta .small{font-weight:500}.loc{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}.delta .txt,.mapping .txt,.fullTxt{white-space:pre-wrap;font-size:16px;line-height:1.85;overflow-wrap:anywhere;unicode-bidi:plaintext;tab-size:4;word-break:break-word}.delta .txt{color:var(--muted)}.delta mark{font-weight:660;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}.txt i,.fullTxt i{display:inline-block;font:600 12px/1.55 ui-monospace,monospace;border:1px solid currentColor;border-radius:4px;padding:0 3px;margin:0 1px;vertical-align:1px;color:inherit;background:var(--paper);unicode-bidi:isolate}.desc31{margin:10px 0 8px;font-size:14px}
+.demo31{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.demo31 button{font-size:13px;padding-inline:10px;min-height:36px}.demo31 button[aria-pressed=true],.index31 button[aria-pressed=true]{color:var(--accent);background:var(--pale);border-color:var(--accent)}.demo31 .delta{gap:1px}.real31{position:relative;isolation:isolate;overflow:auto;max-height:180px;display:block;font:16px/1.75 ui-monospace,"Noto Sans Mono",monospace;white-space:pre;unicode-bidi:plaintext;tab-size:4;min-height:28px}.real31 b{font-weight:750;color:var(--accent);background:var(--pale);outline:1px solid var(--accent);border-radius:3px}.mini31{border-top:1px solid var(--line);margin-top:12px}.mini31>summary{padding:9px 0 3px;min-height:40px;font-size:14px;color:var(--accent)}.mini31 .hash{line-height:1.85;white-space:pre-wrap}.fullTxt{max-height:225px;overflow:auto}.index31 button{width:100%;text-align:left;justify-content:flex-start;display:block;white-space:normal;overflow-wrap:anywhere;margin-top:5px;font-weight:450}.index31 b{margin-right:8px}.mapping{margin:8px 0;padding:9px 11px;background:var(--fog);border-radius:9px}.mapping .txt{font-size:14px}.jumpBox{font-size:13px;color:var(--muted)}
+@media(max-width:700px){.modes{margin:0 0 13px}.modes button{font-size:14px;min-height:41px}.twin{grid-template-columns:minmax(0,1fr);gap:8px}.twinInput{padding:12px}.twinInput textarea{height:112px;margin:7px 0}.diffShell{padding:13px}.diffItem{padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0}.delta{padding:9px 10px;gap:3px}.demo31 .twin{grid-template-columns:repeat(2,minmax(0,1fr))}.demo31 .delta{padding:8px}.demo31 button{font-size:13px;padding:6px 8px;min-height:38px}.real31{font-size:15px}.navRow{gap:7px}.navRow>select{width:100%}.navRow>.row{justify-content:space-between;width:100%}.navRow input{width:60px;min-height:36px;padding:5px}.navRow .row{gap:4px}.toolRow{gap:5px}.diffHeading{margin-bottom:8px}.diffLead{padding:10px}.jumpBox{font-size:12px}.mini31>.twin{grid-template-columns:minmax(0,1fr)}.pairOptions{margin-bottom:7px}.pairOptions label{min-height:40px}}
+@media(max-width:389px){.demo31 .twin{grid-template-columns:minmax(0,1fr)}.demo31 button{padding-inline:5px}.navRow>.row{justify-content:flex-start}.navRow button{font-size:13px;padding-inline:6px}.navRow input{width:50px}}
+</style></head>
+<body>
+<svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="focus" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M7 9h10M7 13h4m-4 3h2m3-1 2 2 4-5"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 11l3 3 5-5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 17V6q0-2 2-2h5l2 3h7q2 0 2 2v2M3 19l2-8h17l-2 8z"/></symbol>
+<symbol id="copyI" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16M6 9h3m6 0h3M6 13h3m6 0h2"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.4M3 12h.4M3 18h.4"/></symbol>
+<symbol id="okI" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 6-6"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><path d="M10 5 2.8 18q-1 2 1.2 2h16q2 0 1.2-2L14 5q-2-3-4 0M12 10v4m0 2.8v.2"/></symbol>
+</svg>
+<main>
+<header>
+<div class="group"><div class="brand"><svg class="ico"><use href="#focus"/></svg></div><h1>文本检查与对比</h1><span class="version">v3.1</span></div>
+<div class="group"><span class="private"><svg class="ico"><use href="#shield"/></svg>仅在本机处理</span><button class="ghost" id="guide"><svg class="ico"><use href="#info"/></svg>说明</button></div>
+</header>
+<noscript>此工具需要启用 JavaScript。请下载后用支持脚本的浏览器打开文件。</noscript>
+<div id="err" role="alert">页面尚未运行。如果一直显示此提示，请下载 HTML 并在新版浏览器中打开。</div>
+<details id="help" hidden class="card section">
+<summary>如何使用与检测范围</summary>
+<div class="content">
+<p><strong>比较两份文本。</strong> 任选两个版本粘贴或打开文件。A 是比较起点，B 是另一版，可交换。默认按实际取得的字符比较。两边可以都不可信。对比本身不会改写、运行或上传任何一边。JSON 在双稿页按源码比较。如需比较解析后的值，请在检查页选字段，再取用原始输入或修复预览。</p>
+<p><strong>怎样看差异。</strong> 色块标明存储顺序，差异处的空格与换行会显示名称。下方演示保留真实排版，试按「接着打甲」观察下一字的位置。按实际需要用精确查找核对词句。行列从 1 开始，以码点计。浏览器支持时优先按字素分段，长文或不支持时按码点回退。重复文字可能有多种对法。</p>
+<p><strong>可选比较规则。</strong> 格式转换把行首 1 至 6 个井号加空格的标题转成《标题》，把星号、加号或减号列表开头的双星加粗转成 - 【文字】。不限定标题内容或列表数量。此项只用于查看，可能掩盖标题级别等格式差异。统一换行将 CRLF 和 CR 视为 LF，不会删除首尾空格或换行。两个选项均不改写原稿。</p>
+<p><strong>先核对，再复制。</strong> 粘贴文本或打开 UTF-8 文件。看右侧或下方的诊断，再切换到「改动」和「标记」查看逻辑字序。原输入始终保留。复核后复制或下载的是派生文本，检查过程不写回文件。</p>
+<p><strong>遇到倒序。</strong> 只在方向配对完整、无嵌套、符合简单中文双字结构的正文里尝试还原。先交换两个字再去掉这一对控制符。其他双向控制会暂停自动处理。按行保护常见代码、引用、公式、链接、文件头、注释与配置。对精确引文、代码或未知格式，请选「只检查」。</p>
+<p><strong>正常字符也会有标记。</strong> 表情、异体字、波斯文、双向文字、数学和排版可能依赖特殊字符。工具仅建议清除中文正文中的孤立或连续零宽空格。对夹在汉字间的连接符、断行符或特殊空格，需手动勾选并检查是否影响语义。工具不会统一替换形似字符、折叠空白、改写数学符号或强制规范化。看见标记不等于污染。标记视图用方括号显示控制符，结果以复制或下载的实际内容为准。</p>
+<p><strong>结构与限制。</strong> 文本按 Unicode 码点计数，行列从 1 开始。粘贴框将换行统一为 LF。未编辑的 UTF-8 文件保留原行尾，下载为 UTF-8，优先用下载保留精确换行。支持 TXT、MD、JSON 和单个文本文件的普通 ZIP。ZIP 仅支持单文件存储或 Deflate，若浏览器不支持请先解压。JSON 仅解析一层，所有字符串含键均检查，修复只导出所选正文，绝不重写整个 JSON。Markdown 采用保守的分区和转义提示，无法完整模拟各种渲染器。</p>
+<p><strong>需要原稿的情况。</strong> 若方向符已被剥掉，错序可能只剩普通汉字。展开「对照与回读」粘贴可信原稿，或把跨平台复制后的文本粘贴回来核对。零标记不保证字序正确。只有实际回读才能验证复制链路。</p>
+<p><strong>边界。</strong> 结构线索、混合字母和疑似指令属于启发式提示。无法仅凭字符判定统计水印、作者、来源、恶意意图、事实真伪或全部同形字。只内置原取证案例正确稿和仅删版的摘要作精确对照，不含私人原文。简报含哈希和位置等信息，外发前请核对。此页不执行输入，不访问网络，不自动读取剪贴板，也不把文本写入本地存储。请在私人设备上使用，注意系统剪贴板历史和输入法的独立行为。</p>
+<p class="small">规则 v3.1 · 参考 Unicode UAX #9、#15、#29、UTS #39 和 RFC 8259。字符属性以当前浏览器实现为准。支持最多 30 万个 UTF-16 代码单元、1 MiB 文件、2 万个 JSON 字符串。超限停止，避免误报检查通过。</p>
+<p><button id="self" class="soft">运行本机自检</button></p><p id="checks" class="small" role="status"></p>
+</div></details>
+<nav class="modes" aria-label="工作模式"><button id="singleBtn" aria-pressed="true"><svg class="ico"><use href="#focus"/></svg>检查与修复</button><button id="duoBtn" aria-pressed="false"><svg class="ico"><use href="#split"/></svg>比较两份文本</button></nav>
+<section id="duo" hidden>
+<div class="bar" style="margin-bottom:12px">
+<div class="row"><h2>双稿对比</h2>
+<select id="scene" aria-label="比较用途"><option value="any">任意两份文本</option><option value="version">版本修订</option><option value="back">复制与回读</option><option value="rewrite">改写复核</option><option value="repair">修复前后</option></select></div>
+<div class="row"><button id="pairExample" class="soft">试用示例</button><button id="swapAB">交换 A / B</button><button id="resetAB" class="ghost">清空两份</button></div>
+</div>
+<p id="sceneNote" class="small"></p>
+<div class="twin" id="twinEdit">
+<div class="card twinInput" id="boxA">
+<div class="bar"><h3><label for="textA"><span class="chip A">A</span> <span id="roleA">文本 A</span></label></h3><div class="row"><button class="soft" id="loadA" aria-label="打开 A 文件">打开文件</button><input type="file" id="pickA" hidden><button class="ghost" id="clearA" aria-label="清空 A">清空</button></div></div>
+<textarea id="textA" rows="5" placeholder="粘贴文本 A，或拖入 UTF-8 文件" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+<div class="bar"><div id="infoA" class="small">0 码点</div>
+<select id="fromA" aria-label="取用检查页中的内容到 A"><option value="">取用检查页内容…</option><option value="a">原始输入</option><option value="b">修复预览</option><option value="ref">对照框文本</option></select></div>
+</div>
+<div class="card twinInput" id="boxB">
+<div class="bar"><h3><label for="textB"><span class="chip B">B</span> <span id="roleB">文本 B</span></label></h3><div class="row"><button class="soft" id="loadB" aria-label="打开 B 文件">打开文件</button><input type="file" id="pickB" hidden><button class="ghost" id="clearB" aria-label="清空 B">清空</button></div></div>
+<textarea id="textB" rows="5" placeholder="粘贴文本 B，或拖入 UTF-8 文件" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+<div class="bar"><div id="infoB" class="small">0 码点</div>
+<select id="fromB" aria-label="取用检查页中的内容到 B"><option value="">取用检查页内容…</option><option value="a">原始输入</option><option value="b">修复预览</option><option value="ref">对照框文本</option></select></div>
+</div>
+
+</div>
+<div class="bar pairOptions">
+<label class="check"><input type="checkbox" id="alignAB">比较时转换标题与加粗列表</label>
+<label class="check"><input type="checkbox" id="lfAB">统一换行编码</label>
+<button class="soft" id="grabBoth">载入检查页的原文和预览</button>
+</div>
+<p class="small">默认逐字比较。粘贴框会统一换行，核对 CRLF 与 LF 请直接打开文件。选项只影响比较副本。</p>
+<p class="small" id="duoError" role="alert" hidden></p>
+<div class="card diffShell" id="abShell"><div id="abLive" role="status" class="small">在 A 和 B 中输入文字，差异会自动显示。也可以把一侧留空。</div><div id="abResult"></div></div>
+</section>
+<div id="single">
+<div class="layout">
+<section class="card panel" id="left">
+<div class="bar"><h2><label for="entry">待检查文本</label></h2><div class="row"><button id="demo" class="ghost">试用示例</button><button id="open" class="soft"><svg class="ico"><use href="#folder"/></svg>打开文件</button><input type="file" id="file" hidden accept=".txt,.md,.markdown,.json,.zip,.csv,.html,.log,.yaml,.yml,.tex,.js,.py,.xml,.jsonl,.ts,.tsv"></div></div>
+<div id="fileDesc" hidden></div>
+<textarea id="entry" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="待检查文本" placeholder="粘贴文字，自动检查字序、隐藏字符和异常空白。&#10;&#10;也可以把文件拖到这里。"></textarea>
+<div class="bar footline"><div class="row"><select id="mode" aria-label="文本格式"><option value="auto">自动识别</option><option value="text">普通文本</option><option value="md">Markdown</option><option value="json">JSON</option><option value="read">只检查</option></select><span class="small" id="count">0 码点</span></div><button class="ghost" id="clear">清空</button></div>
+<div id="jsonoptions" hidden><label for="field" class="small">选择要提取的 JSON 字符串</label><select id="field"></select><div class="small" id="jsonSummary"></div></div>
+</section>
+<section class="card panel">
+<div class="bar"><h2>检查结果</h2><span id="scope">等待输入</span></div>
+<div id="status" role="status"><svg class="ico"><use id="signal" href="#info"/></svg><div><h3 id="headline">输入后自动检查</h3><p id="brief">可先试用示例，查看倒序双字如何恢复。</p></div></div>
+<div id="prefs" class="prefs" hidden>
+<label id="doPair" hidden><input type="checkbox" id="pairs" checked>还原双字顺序</label>
+<label id="doZero" hidden><input type="checkbox" id="zero" checked>移除中文零宽空格</label>
+<label id="doJoin" hidden><input type="checkbox" id="join">移除中文间的连接或断行符</label>
+<label id="doSpace" hidden><input type="checkbox" id="space">特殊空格转普通空格</label>
+</div>
+<div class="tabs" aria-label="切换视图"><button id="tResult" aria-pressed="true">修复预览</button><button id="tDiff" aria-pressed="false">改动</button><button id="tMark" aria-pressed="false">原文标记</button></div>
+<div id="view" tabindex="0" class="empty"><svg class="ico"><use href="#focus"/></svg>结果将在这里显示</div>
+<div class="bar"><button class="soft" id="repairCompare">逐处看修复前后</button></div><div class="previewNote" id="hint">先保留原稿，确认改动后再复制。</div>
+<div id="confirmRow" hidden><label class="check"><input id="approve" type="checkbox"><span id="consent">已核对候选字序和需保留的字符</span></label></div>
+<div class="actions"><button class="primary" id="copy" disabled><svg class="ico"><use href="#copyI"/></svg><span id="copytext">复制结果</span></button><button id="download" disabled><svg class="ico"><use href="#down"/></svg>下载文本</button></div>
+<textarea id="manual" hidden readonly aria-label="浏览器未允许直接复制，请手动复制" spellcheck="false"></textarea>
+</section>
+</div>
+<details class="card section" id="inspect">
+<summary><svg class="ico"><use href="#list"/></svg>检测明细<span class="dot" id="issueTag">0</span></summary>
+<div class="content"><div id="issues"></div><div id="rows"></div><div id="pagination" class="bar" hidden><button id="prev">上一页</button><span id="cur" class="small"></span><button id="next">下一页</button></div><div class="bar" style="margin-top:12px"><button id="report" disabled>下载检查简报</button><span class="small">不附正文，含计数、范围和可用的 SHA-256</span></div><div class="hash" style="margin-top:10px" id="fingerprint"></div></div>
+</details>
+<details class="card section" id="compare">
+<summary><svg class="ico"><use href="#split"/></svg>对照与回读<span id="compTag" class="small">可选</span></summary>
+<div class="content">
+<div class="bar"><p class="small">下面可放原稿、目标应用中复制回来的文字，或任意版本。对照框留空时，可直接查看本次修复改了什么。</p><button class="soft" id="goCompare">转到双稿对比</button></div>
+<textarea id="compareText" rows="3" placeholder="粘贴对照文本，或直接查看修复前后" aria-label="对照文本" spellcheck="false" autocomplete="off" autocorrect="off"></textarea>
+<div class="bar"><label class="check small"><input type="checkbox" id="align">比较时转换标题与加粗列表</label><button class="ghost" id="wipeRef">清空对照</button></div>
+<p class="small">勾选后，比较副本中的 Markdown 标题转为《标题》，加粗列表开头转为 - 【标题】。原文和复制内容不变。</p>
+<div id="comparison" role="status"></div>
+<div class="bar" id="choiceBar"><label for="choice">展开哪两份的差异</label><select id="choice"><option value="br">修复预览 → 对照框</option><option value="ar">原始输入 → 对照框</option><option value="ab">原始输入 → 修复预览</option></select></div>
+<div id="inResult"></div>
+</div></details></div>
+<footer class="bar"><span>本地离线 · 输入内容不会上传</span><span>检查字符与结构，无法鉴定 AI 来源或统计水印。</span></footer>
+</main>
+<div role="status" hidden id="message"></div><div id="probe" aria-hidden="true" style="position:fixed;left:-2000px;top:0;white-space:pre;direction:ltr;visibility:hidden;font-size:16px"></div>
+<script>
+'use strict';
+(()=>{
+const MAX=300000,MAXFILE=1048576,MAXLOG=5000;
+const charFlag=/[\p{Cf}\p{Cc}\p{Default_Ignorable_Code_Point}\p{Z}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFFD\u2800\u3164\uFFA0\u17b4\u17b5]/u;
+const isHan=c=>!!c&&/\p{Unified_Ideograph}/u.test(c);
+const isBi=c=>!!c&&/\p{Bidi_Control}/u.test(c);
+const hardBi=/[\u202A-\u202E\u206A-\u206F]/u;
+const isMark=c=>!!c&&/\p{M}/u.test(c);
+const isVS=c=>!!c&&/\p{Variation_Selector}/u.test(c);
+const point=c=>c.codePointAt(0);
+const ucode=c=>'U+'+point(c).toString(16).toUpperCase().padStart(4,'0');
+const labelMap={0:'NUL',9:'TAB',10:'LF',13:'CR',27:'ESC',127:'DEL',160:'NBSP',173:'SHY',847:'CGJ',1564:'ALM',6158:'MVS',8199:'FIGURE SPACE',8201:'THIN SPACE',8202:'HAIR SPACE',8203:'ZWSP',8204:'ZWNJ',8205:'ZWJ',8206:'LRM',8207:'RLM',8232:'LS',8233:'PS',8234:'LRE',8235:'RLE',8236:'PDF',8237:'LRO',8238:'RLO',8239:'NNBSP',8288:'WJ',8289:'函数应用',8290:'不可见乘号',8291:'不可见分隔',8292:'不可见加号',8294:'LRI',8295:'RLI',8296:'FSI',8297:'PDI',10240:'盲文空白',12288:'全角空格',12644:'韩文填充',65038:'VS15',65039:'VS16',65279:'BOM',65533:'替换符'};
+function nameOf(c){return labelMap[point(c)]||ucode(c)}
+const flag=c=>c!==' '&&c!=='\n'&&c!=='\r'&&charFlag.test(c);
+const shown=c=>flag(c)?'['+nameOf(c)+']':c;
+const reveal=s=>Array.from(s,shown).join('');
+const toLF=s=>s.replace(/\r\n?/g,'\n');
+// An optional presentation-only comparison. Never use this projection as write authorization.
+function normalCase(s){
+ // Only the comparison copy. Preserve spaces and all original line terminators.
+ let fence='',front='',skip=false;
+ const rows=s.split(/(\r\n?|\n)/);
+ for(let i=0;i<rows.length;i+=2){
+  const r=rows[i],f=r.match(/^ {0,3}(`{3,}|~{3,})/);
+  if(i===0&&/^(?:---|\+\+\+)\s*$/.test(r))front=r.trim();
+  if(front){if(i&&(r.trim()===front||front==='---'&&r.trim()==='...'))front='';continue}
+  if(fence){if(f&&f[1][0]===fence[0]&&f[1].length>=fence.length&&r.trim()===f[1])fence='';continue}
+  if(f){fence=f[1];continue}
+  if(/^\s*\$\$\s*$/.test(r)){skip=!skip;continue}
+  if(skip)continue;
+  const title=r.match(/^#{1,6} ([^ \t].*)$/);
+  const item=r.match(/^[*+-] \*\*([^*\r\n]+)\*\*((?:[ \t].*)?)$/);
+  if(title)rows[i]='《'+title[1]+'》';
+  else if(item)rows[i]='- 【'+item[1]+'】'+item[2]
+ }
+ return rows.join('')
+}
+function tailBase(s){
+ let n=s.length;
+ while(n&&(s[n-1]===' '||s[n-1]==='\n'))n--;
+ return s.slice(0,n)
+}
+function compareCore(left,right,align=false){
+ if(typeof left!=='string'||typeof right!=='string'||left.length>MAX||right.length>MAX)throw Error('对照长度或类型错误');
+ const x=toLF(left),y=toLF(right),s=align?normalCase(x):x,t=align?normalCase(y):y;
+ const a=Array.from(s),b=Array.from(t);
+ let k=0,swaps=0,other=0;
+ while(k<a.length&&a[k]===b[k])k++;
+ const same=s===t;
+ if(a.length===b.length&&!same)for(let p=k;p<a.length;p++)if(a[p]!==b[p]){
+   if(isHan(a[p])&&isHan(a[p+1])&&a[p+1]===b[p]&&a[p]===b[p+1]){swaps++;p++}else other++
+ }
+ const core=tailBase(s),tailOnly=!same&&core===tailBase(t);
+ const pointAt=c=>c===undefined?null:ucode(c);
+ return {exact:left===right,lfEqual:x===y,aligned:align,formatApplied:s!==x||t!==y,
+   equal:same,tailOnly,bodyLength:tailOnly?Array.from(core).length:null,
+   comparedLength:a.length,referenceLength:b.length,referenceFlags:countFlags(t),
+   first:same?null:{position:k+1,left:pointAt(a[k]),right:pointAt(b[k])},
+   differentPositions:a.length===b.length?2*swaps+other:null,swaps,
+   referenceIsStripped:/\u202e/u.test(s)&&s.replace(/[\u202e\u202c\u200b]/g,'')===t}
+}
+// Coordinate system: zero-based code points, half-open spans internally.
+// Bounded edit search. Unique anchors split large windows, with a coarse fallback.
+function diffSide(s){
+ const cp=Array.from(s),starts=[0],units=[],idx=[0];
+ for(let i=0;i<cp.length;i++)if(cp[i]==='\n'||(cp[i]==='\r'&&cp[i+1]!=='\n'))starts.push(i+1);
+ let granularity='codepoint',pos=0;
+ function emit(x){
+  const end=pos+(x.length===1?1:Array.from(x).length);
+  if(x==='\u202c'&&units.length>=3&&units.at(-3)==='\u202e'&&/^\p{Unified_Ideograph}$/u.test(units.at(-2))&&/^\p{Unified_Ideograph}$/u.test(units.at(-1))){
+   x=units.splice(-3).join('')+x;idx.length-=3
+  }
+  units.push(x);idx.push(end);pos=end
+ }
+ if(s.length<=60000&&typeof Intl.Segmenter==='function'){
+  try{const g=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+   for(const item of g.segment(s))emit(item.segment);
+   granularity='grapheme'
+  }catch{units.length=0;idx.length=1;pos=0}
+ }
+ if(!pos)for(let i=0;i<cp.length;i++){
+  if(cp[i]==='\r'&&cp[i+1]==='\n'){emit('\r\n');i++}
+  else emit(cp[i])
+ }
+ return {s,cp,starts,units,idx,granularity}
+}
+function editPath(a,b,l,r,u,v,meter){
+ const n=r-l,m=v-u,lim=Math.min(n+m,384);
+ if(Math.abs(n-m)>lim||meter.left<=0)return null;
+ let prev=new Int32Array(2*lim+5).fill(-1),offset=lim+2;
+ prev[offset+1]=0;
+ const history=[];
+ for(let d=0;d<=lim;d++){
+  const cur=new Int32Array(2*d+1).fill(-1);
+  for(let k=-d;k<=d;k+=2){
+   if(--meter.left<0)return null;
+   const o=offset+k;
+   let x=(k===-d||(k!==d&&prev[o-1]<prev[o+1]))?prev[o+1]:prev[o-1]+1,y=x-k;
+   while(x<n&&y<m&&a[l+x]===b[u+y]){x++;y++;meter.left--}
+   prev[o]=x;cur[k+d]=x;
+   if(x>=n&&y>=m){
+    let path=[];
+    for(let t=d;t>0;t--){
+     const h=history[t-1],p=x-y,get=i=>h[i+t-1];
+     const q=(p===-t||(p!==t&&get(p-1)<get(p+1)))?p+1:p-1;
+     const px=get(q),py=px-q;
+     path.push([l+px,l+px+Number(q===p-1),u+py,u+py+Number(q===p+1)]);
+     x=px;y=py
+    }
+    return path.reverse()
+   }
+  }
+  history.push(cur)
+ }
+ return null
+}
+function anchors(a,b,l,r,u,v,layer){
+ // Exact windows selected in order, never hash-only matches.
+ const span=layer===0?10:5;
+ if(Math.min(r-l,v-u)<span*2)return [];
+ const index=new Map();
+ for(let x=l;x+span<=r;x+=span){
+  const s=a.slice(x,x+span).join('');
+  index.set(s,index.has(s)?-1:x)
+ }
+ const tails=[],chain=[];
+ let last=-1;
+ for(let y=u;y+span<=v;y++){
+  const hit=index.get(b.slice(y,y+span).join(''));
+  if(!(hit>=0)||hit===last)continue;
+  let eq=true;for(let q=0;q<span;q++)if(a[hit+q]!==b[y+q]){eq=false;break}
+  if(!eq)continue;
+  let i=0,j=tails.length;
+  while(i<j){let h=(i+j)>>1;if(tails[h]<hit)i=h+1;else j=h}
+  tails[i]=hit;chain[i]={x:hit,y,prev:i?chain[i-1]:null};
+  last=hit;y+=span-1
+ }
+ const out=[];for(let t=chain.at(-1);t;t=t.prev)out.push([t.x,t.y,span]);
+ return out.reverse()
+}
+function difference(a,b){
+ const A=a.units,B=b.units,ranges=[],meter={left:1600000};
+ function push(l,r,u,v,coarse=false){
+  const last=ranges.at(-1);
+  if(last&&last[1]===l&&last[3]===u){
+   last[1]=r;last[3]=v;last[4]||=coarse
+  }else ranges.push([l,r,u,v,coarse])
+ }
+ function region(l,r,u,v,depth){
+  while(l<r&&u<v&&A[l]===B[u]){l++;u++}
+  while(l<r&&u<v&&A[r-1]===B[v-1]){r--;v--}
+  if(r===l||u===v){if(l!==r||u!==v)push(l,r,u,v);return}
+  const path=editPath(A,B,l,r,u,v,meter);
+  if(path){for(const part of path)push(...part);return}
+  if(depth<2){
+   const splits=anchors(A,B,l,r,u,v,depth);
+   if(splits.length){
+    for(const [x,y,size] of splits){region(l,x,u,y,depth+1);l=x+size;u=y+size}
+    region(l,r,u,v,depth+1);return
+   }
+  }
+  push(l,r,u,v,true)
+ }
+ region(0,A.length,0,B.length,0);
+ let groups=[];
+ for(let k=0;k<ranges.length;k++){
+  let [l,r,u,v,coarse]=ranges[k],next=ranges[k+1];
+  // Join a delete + insert across one unit only if they form a true adjacent swap.
+  if(next&&!coarse&&!next[4]&&next[0]===r+1&&next[2]===v+1&&
+    next[1]-l===2&&next[3]-u===2&&A[l]===B[u+1]&&A[l+1]===B[u]){
+   r=next[1];v=next[3];k++
+  }
+  const x=a.idx[l],y=a.idx[r],z=b.idx[u],w=b.idx[v];
+  if(x===y&&z===w)continue;
+  groups.push({x,y,z,w,coarse})
+ }
+ return groups
+}
+function changeType(left,right,coarse=false){
+ const both=left+right;
+ if(coarse)return '大段变化';
+ if(/[\p{Bidi_Control}]/u.test(both))return '方向控制';
+ if(/^(?:\r\n|\r|\n)+$/.test(both))return '换行';
+ if(/^[\p{Z}\t\r\n\u0085]+$/u.test(both))return '空白排版';
+ if(/[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\p{Cs}\p{Co}\u2800\ufffd]/u.test(both.replace(/[\r\n\t]/g,'')))return '特殊字符';
+ if(left&&right&&Array.from(left).length===2&&Array.from(left).reverse().join('')===right)return '相邻互换';
+ if(left&&right&&left.normalize('NFC')===right.normalize('NFC'))return '组合写法';
+ if(left&&right&&left.normalize('NFKC')===right.normalize('NFKC'))return '兼容字形';
+ if(left&&right&&left.toLowerCase()===right.toLowerCase())return '大小写';
+ if(/^(?:不|没|没有|未|勿|禁止|无|非|否|并非|不可|不能|取消|切勿|not|no|never|n't|not |no |never )$/i.test(left)||/^(?:不|没|没有|未|勿|禁止|无|非|否|并非|不可|不能|取消|切勿|not|no|never|n't|not |no |never )$/i.test(right))return '否定用词';
+ if(/\p{Nd}/u.test(both))return '数字变化';
+ if(/^[\p{P}\p{S}\s]+$/u.test(both))return '符号标点';
+ if(/[\n\r]/.test(both))return '跨行改动';
+ return '文字改动'
+}
+function displayDiff(left,right,project=false,lf=false){
+ for(const s of [left,right])if(typeof s!=='string'||s.length>MAX)throw Error('每份文本最多 30 万个 UTF-16 代码单元。');
+ const prepare=s=>{if(lf)s=toLF(s);return project?normalCase(s):s};
+ const sa=prepare(left),sb=prepare(right);
+ const a=diffSide(sa),b=diffSide(sb);
+ const groups=sa===sb?[]:difference(a,b);
+ const kinds={},counts={insert:0,remove:0,replace:0},tags=['insert','remove','replace'];
+ for(const g of groups){
+  const x=a.cp.slice(g.x,g.y).join(''),y=b.cp.slice(g.z,g.w).join('');
+  if(x===y)throw Error('比较片段未能区分，已停止。');
+  g.kind=changeType(x,y,g.coarse);
+  g.op=tags[!x?0:!y?1:2];
+  counts[g.op]++;kinds[g.kind]=(kinds[g.kind]||0)+1
+ }
+ const tail=sa!==sb&&tailBase(sa)===tailBase(sb);
+ return {a,b,groups,kinds,counts,tail,exact:left===right,equal:sa===sb,project,lf,
+  projected:sa!==left||sb!==right,coarse:groups.some(g=>g.coarse)}
+}
+function diffLocation(side,i,end){
+ const {line,col}=where(side,i);
+ return {position:i+1,line,column:col,length:end-i}
+}
+function countExact(s,term){
+ if(!term)return 0;
+ let pos=0,n=0;
+ while((pos=s.indexOf(term,pos))>=0){n++;pos+=term.length}
+ return n
+}
+function consequence(m,g){
+ const {a,b}=m,old=a.cp.slice(g.x,g.y).join(''),now=b.cp.slice(g.z,g.w).join('');
+ const du=old+now,br=s=>(s.match(/\r\n|\r|\n/g)||[]).length;
+ function numeric(t,l,r){
+  const prev=t.cp.slice(Math.max(0,l-18),l).join('').match(/[\p{Nd}.,]+$/u)?.[0]||'';
+  const post=t.cp.slice(r,r+18).join('').match(/^[\p{Nd}.,%％]+/u)?.[0]||'';
+  const body=t.cp.slice(l,r).join('');
+  return /^[\p{Nd}.,%％]*$/u.test(body)?prev+body+post:''
+ }
+ if(g.kind==='大段变化')return '本段差异密集，合并显示。段内可能含相同字符，不能把整段当成逐字改写。';
+ if(g.kind==='方向控制')return '方向符会影响显示顺序。请对照存储顺序与下方浏览器效果，直接删除可能留下倒序。';
+ if(g.kind==='相邻互换')return '两个相邻字符换了位置。即使字数相同，按原顺序查找也可能漏掉。';
+ if(g.kind==='组合写法')return '两段经 NFC 规范化后相同，存储的字符序列不同。逐字查找可能出现不同结果。';
+ if(g.kind==='兼容字形')return '两边经 NFKC 处理后会合并，原始写法不同。请保留公式、单位、标识符的原值。';
+ if(g.kind==='大小写')return '大小写发生变化。区分大小写的查找、变量名或路径可能受影响。';
+ if(g.kind==='否定用词')return '改动涉及可能表示否定的词。请连同前后文核对，原句的意思可能发生反转。';
+ if(g.kind==='数字变化'){
+  const x=numeric(a,g.x,g.y),y=numeric(b,g.z,g.w);
+  return (x&&y&&x.length<=36&&y.length<=36?'附近的数字从 '+x+' 变成 '+y+'。':'数字内容有变化。')+'请核对数量、日期、金额或编号。'
+ }
+ if(g.kind==='特殊字符'){
+  if(du.includes('\u200b'))return '零宽空格通常看不见，却能截断连续字串。试着查找跨过它的词。';
+  if(/[\u200c\u200d\p{Variation_Selector}]/u.test(du))return '连接符或变体选择符可改变表情、字形或文字连接。删除可能破坏正常写法。';
+  if(du.includes('\ufeff'))return '检测到 U+FEFF。文件开头可能是编码标记，正文内部则可能干扰查找。';
+  if(du.includes('\ufffd'))return '替换符可能意味着解码时已丢失原字符，需核对原始文件。';
+  return '特殊字符可能不可见，或影响字形、分段与匹配。请核对码点和上下文。'
+ }
+ if(g.kind==='换行'||g.kind==='空白排版'){
+  if(br(old)!==br(now)){
+   const effect=s=>br(s)?'下移 '+br(s)+' 行':s.includes('\t')?'同一行跳到制表位':s?'留在同一行，中间有空白':'紧接前文';
+   return '接着输入时，A '+effect(old)+'，B '+effect(now)+'。演示保留换行，不按屏幕宽度折行。'
+  }
+  if(br(old)&&toLF(old)===toLF(now))return '行尾编码不同，通常显示相同。文件摘要和逐字比较会受影响。';
+  if(/[\u00a0\u202f\u2007]/u.test(du))return '一侧含不换行空格。普通空格处可能折行，这里通常保持连接。';
+  if(du.includes('\t'))return '制表符会跳到下一个制表位，实际宽度取决于所在列和编辑器设置。此处按 4 列演示。';
+  return '间距或缩进会变化。部分应用会合并空格，逐字匹配仍会区分。'
+ }
+ if(g.kind==='跨行改动')return '本段含换行。A 有 '+br(old)+' 次换行，B 有 '+br(now)+' 次。请检查段落或代码分行。';
+ if(g.kind==='符号标点')return '标点或符号变化。可能改变断句、公式、链接或格式语法，请结合上下文核对。';
+ return ({insert:'B 在此处增加了内容。',remove:'A 的这段内容在 B 中缺失。',replace:'此处的用字有变化。'})[g.op]+'下方可以实测原句能否在两份文本中找到。'
+}
+function countFlags(s){let n=0;for(const c of s)if(flag(c))n++;return n}
+function reason(c,prev,next,at){
+ const x=point(c);
+ if(isBi(c)||hardBi.test(c))return ['方向控制',hardBi.test(c)?2:1,'可能改变视觉顺序。按存储顺序检查字符。'];
+ if(x===8203)return ['零宽空格',1,'可提供断行机会。在中文里可能拆开检索词。'];
+ if(x===65279)return ['字节序标记',1,at===0?'开头可能是文件编码标记，按格式决定是否保留。':'正文里的 BOM 可能来自拼接。'];
+ if(x===9)return ['制表符',0,'可能用于缩进或分列，保留原值。'];
+ if(x===8204||x===8205)return ['连接符',isHan(prev)&&isHan(next)?1:0,'表情和某些文字需要连接控制。默认保留。'];
+ if(x>=8289&&x<=8292)return ['数学运算符',0,'不可见数学算符可能有实义，保留原值。'];
+ if(x>=0xe0000&&x<=0xe007f)return ['Unicode 标签',1,'可能是旗帜表情或隐藏信息。请核实整个序列。'];
+ if(isVS(c))return ['变体选择符',isVS(prev)||!prev?1:0,'可能指定表情或异体字的字形。连续或孤立出现需复核。'];
+ if(x===0xfffd||/[\p{Noncharacter_Code_Point}\p{Cs}]/u.test(c))return ['编码异常',2,'可能已经丢字或存在非法代理项。请回查原始编码。'];
+ if(/\p{Co}/u.test(c))return ['私用区字符',1,'依赖特定字体或自定义约定，保留原值。'];
+ if(x===8232||x===8233||x===133)return ['特殊换行',1,'可能改变分段或解析边界，保留原值。'];
+ if(/\p{Cc}/u.test(c))return ['控制字符',2,'可能影响复制、终端或文件解析。请核对来源。'];
+ if(/\p{Zs}/u.test(c))return ['特殊空格',1,'可能有不换行或宽度语义。转普通空格会改变排版。'];
+ if(x===173||x===8288)return ['断行控制',1,'可能改变断字或换行。不会默认删除。'];
+ return ['隐形与格式',1,'可能影响显示、检索或字形，保留原值供核对。']
+}
+const named={lrm:'\u200e',rlm:'\u200f',zwj:'\u200d',zwnj:'\u200c',nbsp:'\u00a0',NonBreakingSpace:'\u00a0',shy:'\u00ad',ZeroWidthSpace:'\u200b',NoBreak:'\u2060',ThinSpace:'\u2009',thinsp:'\u2009',ensp:'\u2002',emsp:'\u2003',Tab:'\t',NewLine:'\n',InvisibleTimes:'\u2062',ApplyFunction:'\u2061',NegativeThinSpace:'\u200b',NegativeMediumSpace:'\u200b',NegativeThickSpace:'\u200b',NegativeVeryThinSpace:'\u200b',hairsp:'\u200a',numsp:'\u2007',puncsp:'\u2008',VeryThinSpace:'\u200a',it:'\u2062',ic:'\u2063',af:'\u2061',InvisibleComma:'\u2063'};
+function asEntity(tok){
+ let k=tok.slice(1,-1);
+ if(k[0]!=='#')return Object.hasOwn(named,k)?named[k]:'';
+ let x=k[1].toLowerCase()==='x'?parseInt(k.slice(2),16):Number(k.slice(1));
+ return x<=0x10ffff?String.fromCodePoint(x):'\ufffd';
+}
+function cpAt(arr,x){
+ let a=0,b=arr.length;
+ while(a<b){const m=(a+b)>>>1;if(arr[m]<x)a=m+1;else b=m}return a
+}
+function where(a,k){
+ const i=cpAt(a.starts,k+1)-1;
+ return {line:i+1,col:k-a.starts[i]+1}
+}
+function exactPair(a,i){
+ return a[i]==='\u202e'&&isHan(a[i+1])&&isHan(a[i+2])&&a[i+3]==='\u202c'
+}
+const urlLike=/(?:[a-z][a-z0-9+.-]{1,24}:\/\/|(?:mailto|javascript|data|file|tel):|www\.|@\w|(?:^|\s)[\w.-]+\.[a-z]{2,12}(?:\/|$)|\]\s*[\[(]|\[\[|[a-z]:\\|(?:^|\s)(?:\/|\.\.?\/)\S|@|[0-9a-f]{32})/i;
+const technical=/(?:`|[$]|\\[()[\]{}]|\\(?:begin|end)\b|<[/!?a-z]|^ {0,3}(?:>|: {1,3}|#\!|---|\.{3})|^ {4}|^\t|^\s*[\[{"']|^\s*[a-z0-9_.-]+\s*[:=]|^\s*(?:import|const|class|var|while|sudo|echo|function|def|let|export|from|set|cd|pip|npm|git|adb|curl|powershell|python)\b|[|]|[「」『』“”"])/i;
+const bidiRTL=/[\u0590-\u08ff\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EEFF}]/u;
+function analyze(s,kind='text'){
+ if(s.length>MAX)throw Error('文本超过 30 万个 UTF-16 代码单元，请按完整段落分开检查。');
+ const c=Array.from(s),n=c.length,u16=new Uint32Array(n+1),starts=[0],events=[],types=new Map(),edits=[];
+ let j=0;for(let i=0;i<n;i++){u16[i]=j;j+=c[i].length;if(c[i]==='\n'||(c[i]==='\r'&&c[i+1]!=='\n'))starts.push(i+1)}u16[n]=j;
+ let flags=0,extra=0,high=0,review=0,pairs=0,dir=0,badDir=false,oddDir=0,protectN=0,meta=false;
+ const codes=new Map(),typesList=new Map(),can={pairs:0,zero:0,space:0,join:0};
+ function add(k,len,group,sev,desc,guard=false,real=false){
+   if(real){flags++;let code=ucode(c[k]);codes.set(code,(codes.get(code)||0)+1);if(guard)protectN++}
+   else extra++;
+   if(sev===2)high++;else if(sev===1)review++;
+   types.set(group,(types.get(group)||0)+1);
+   if(!typesList.has(group))typesList.set(group,sev);
+   else typesList.set(group,Math.max(sev,typesList.get(group)));
+   if(events.length<MAXLOG)events.push({k,len,group,sev,desc,guard,real})
+ }
+ const isolated=kind==='read'||kind==='key';
+ const structured=/^\s*(?:<\?xml|<!doctype|<html\b|\{["\s]|\["|\[\{)/i.test(s);
+ if(structured&&kind==='text')add(0,1,'结构化内容',1,'含嵌套结构或文档标记，未继续解析或自动改写。',true);
+ let fence='',front=false,math='',comment=false;
+ 
+ for(let line=0;line<starts.length;line++){
+   const beg=starts[line];let end=starts[line+1]??n;
+   while(end>beg&&/[\r\n]/.test(c[end-1]))end--;
+   if(end<=beg)continue;
+   const row=s.slice(u16[beg],u16[end]);
+   const vis=row.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,'');
+   const fm=vis.match(/^ {0,3}(`{3,}|~{3,})/);
+   if(line===0&&/^(?:---|\+\+\+)\s*$/.test(vis))front=vis.trim();
+   let guard=isolated||structured||!!fence||!!front||!!math||comment||urlLike.test(vis)||technical.test(vis);
+   if(front){guard=true;if(line>0&&(vis.trim()===front||front==='---'&&vis.trim()==='...'))front=false}
+   else if(fence){guard=true;if(fm&&fm[1][0]===fence[0]&&fm[1].length>=fence.length&&vis.trim()===fm[1])fence=''}
+   else if(fm){guard=true;fence=fm[1]}
+   else if(math){guard=true;if(vis.includes(math))math=''}
+   else if(/^\s*\$\$/.test(vis)&&vis.indexOf('$$',vis.indexOf('$$')+2)<0){math='$$';guard=true}
+   else if(vis.includes('\\[')&&!vis.includes('\\]')){math='\\]';guard=true}
+   if(vis.includes('<!--')){comment=true;guard=true}
+   if(comment&&vis.includes('-->'))comment=false;
+   const tech=guard;
+   const wsOnly=!vis.trim();
+   const addSpan=(m,g,sev,d)=>{let i=cpAt(u16,u16[beg]+m.index);add(i,Array.from(m[0]).length,g,sev,d,guard)};
+   for(const m of row.matchAll(/&(?:#(?:x[0-9A-Fa-f]{1,12}|\d{1,14})|[a-zA-Z]{2,30});/gi)){
+     const ch=asEntity(m[0]);
+     if(ch&&(flag(ch)||/[\n\r]/.test(ch))){addSpan(m,'字符引用',tech?0:1,'按 HTML 语法可能得到 '+ucode(ch)+'。代码内可为字面示例，未改写。');guard=true}
+   }
+   for(const m of row.matchAll(/\\(?:u(?:[a-f0-9]{4}|\{[a-f0-9]{1,6}\})|x[0-9a-f]{2}|U[0-9a-f]{8})/gi)){
+     const num=parseInt(m[0].slice(2).replace(/[{}]/g,''),16);
+     if(num<=0x10ffff&&flag(String.fromCodePoint(num))){addSpan(m,'字面转义',0,'此处为可见转义写法。是否生效取决于解析层，未二次解码。');guard=true}
+   }
+   for(const m of row.matchAll(/(?:%[a-f0-9]{2})+/gi)){
+     try{const val=decodeURIComponent(m[0]);if(countFlags(val)||/[\r\n]/.test(val)){addSpan(m,'网址编码',1,'百分号编码后含特殊字符，核实真实链接或字段。');guard=true}}
+     catch{addSpan(m,'网址编码',1,'该段无法按 UTF-8 百分号编码解码。请核对原串。');guard=true}
+   }
+   for(const m of row.matchAll(/[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\d_]+/gu)){
+     let letters=Number(/\p{Script=Latin}/u.test(m[0]))+Number(/\p{Script=Cyrillic}/u.test(m[0]))+Number(/\p{Script=Greek}/u.test(m[0]));
+     if(letters>1){addSpan(m,'混用字母',1,'同一词混有拉丁、希腊或西里尔字母。核对拼写和标识符，公式中可能正常。');guard=true}
+   }
+   for(const m of row.matchAll(/[Ａ-Ｚａ-ｚ０-９\uFB00-\uFB06\u2100-\u214F\u{1D400}-\u{1D7FF}\u00B2\u00B3\u00B9]+/gu)){
+     if(m[0].normalize('NFKC')!==m[0])addSpan(m,'兼容字形',0,'兼容规范化可能合并不同字形，保留当前表示。')
+   }
+   for(const m of row.matchAll(/(?:^\p{M}+|\p{M}{3,})/gu))addSpan(m,'组合标记',1,'孤立或连续的组合附标可能改变字形，也可能符合语言习惯。');
+   for(const m of row.matchAll(/<!--|<(?:script|style|template|iframe)\b|(?:display\s*:\s*none|visibility\s*:\s*hidden|(?:opacity|font-size)\s*:\s*0\b)|<[^<>\n]{0,170}\shidden\b/gi)){
+     addSpan(m,'隐藏结构',1,'注释、不可见样式或嵌入结构可能使源码与可见正文不同。仅按文本检查。');guard=true
+   }
+   for(const m of row.matchAll(/(?:ignore|disregard)\s+(?:all\s+)?(?:prior|previous|system)\s+(?:instructions?|prompts?)|(?:忽略|无视|覆盖)(?:此前|所有|上面|以上|之前|系统|原有|的){1,5}(?:提示词|指令|要求|规则)|<(?:system|developer|assistant)>/gi)){
+     addSpan(m,'指令线索',1,'可能是引用或指令式文本。作为资料核对，不能据此授权。');guard=true
+   }
+   if(/(?:^|[^A-Za-z])(?:AIGC|ContentProducer|ProduceID|ContentPropagator|PropagateID|[Cc]2[Pp][Aa])\b/.test(vis)){
+     meta=true;guard=true;add(beg,1,'来源字段',0,'出现来源或标识关键词，保留原值。未验证凭证或统计水印。',true)
+   }
+   if(/(?:Ã.|Â.|â€|ðŸ){2,}|锟斤拷|烫烫烫/.test(row)){add(beg,1,'疑似乱码',1,'文本疑似经历错误解码，需用原始字节核验。',true);guard=true}
+   if(/\p{M}/u.test(row)&&row.normalize('NFC')!==row)add(beg,1,'组合形式',0,'等价组合的码点表示可能不同。仅提示，不规范化。',guard);
+   const rtl=bidiRTL.test(vis);let stack=[],safeDirs=new Set(),lineSpecial=false;
+   for(let i=beg;i<end;i++){
+     const ch=c[i]; if(!isBi(ch)&&!hardBi.test(ch))continue;
+     dir++;
+     if(exactPair(c,i)&&i+3<end){
+       pairs++;if(!stack.length&&!isMark(c[i+4])&&!isVS(c[i-1])&&c[i-1]!=='\u200d'&&c[i+4]!=='\u200d'&&!rtl&&!guard){safeDirs.add(i)}
+       else lineSpecial=true;
+       dir++;i+=3;continue
+     }
+     lineSpecial=true;
+     if(/[\u202A\u202B\u202D\u202E]/.test(ch))stack.push('e');
+     else if(/[\u2066-\u2068]/.test(ch))stack.push('i');
+     else if(ch==='\u202c'){if(stack.at(-1)==='e')stack.pop();else oddDir++}
+     else if(ch==='\u2069'){if(stack.at(-1)==='i')stack.pop();else oddDir++}
+   }
+   oddDir+=stack.length;
+   if(lineSpecial)badDir=true;
+   if(oddDir&&lineSpecial)guard=true;
+   const hanRow=/\p{Unified_Ideograph}/u.test(vis);
+   let removableEnd=beg;
+   const chineseEdge=v=>!v||isHan(v)||/^[\s，。？！、；：…《》【】（）—]$/u.test(v);
+   for(let i=beg;i<end;i++){
+     const ch=c[i];
+     if(!flag(ch))continue;
+     const prev=i===beg?'':c[i-1],next=i===end-1?'':c[i+1];
+     const [g,sev,desc]=reason(ch,prev,next,i);
+     add(i,1,g,sev,desc,guard,true);
+     if(guard)continue;
+     if(safeDirs.has(i))edits.push({i,end:i+4,what:'pairs',val:c[i+2]+c[i+1]});
+     if(ch==='\u200b'&&(hanRow||wsOnly)&&!rtl){
+       if(!i||prev!=='\u200b'){
+         let stop=i+1;while(stop<end&&c[stop]==='\u200b')stop++;
+         let after=stop<end?c[stop]:'';
+         removableEnd=chineseEdge(prev)&&chineseEdge(after)&&!isMark(after)?stop:i
+       }
+       if(i<removableEnd)edits.push({i,end:i+1,what:'zero',val:''})
+     }
+     if(/[\u00ad\u200c\u200d\u2060\ufeff]/u.test(ch)&&isHan(prev)&&isHan(next)&&!rtl)edits.push({i,end:i+1,what:'join',val:''});
+     if(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/u.test(ch)&&isHan(prev)&&isHan(next))edits.push({i,end:i+1,what:'space',val:' '})
+   }
+ }
+ const broken=!!(fence||front||comment||math);
+ if(broken&&kind!=='key')add(0,1,'分区未闭合',1,'疑似代码块、注释、公式或文件头未结束。仅检查。',true);
+ const nochange=isolated||badDir||broken||meta||types.has('编码异常')||types.has('控制字符')||types.has('隐藏结构')||types.has('指令线索');
+ const hasHan=/\p{Unified_Ideograph}/u.test(s);
+ const plan=nochange?[]:edits.filter(x=>x.what!=='zero'||hasHan);
+ for(const x of plan)can[x.what]++;
+ events.sort((x,y)=>x.k-y.k);
+ return {s,c,n,u16,starts,events,types,typesList,codes,flags,extra,high,review,pairs,dir,oddDir,badDir,protectN,plan,can,broken,nochange,kind}
+}
+function applyPlan(a,opts){
+ const changes=[],pieces=[];let offset=0,next=0;
+ for(const x of a.plan){
+   if(!opts[x.what])continue;
+   if(x.i<offset)throw Error('发现重叠改动，已停止。');
+   pieces.push(a.s.slice(a.u16[offset],a.u16[x.i]),x.val);
+   const size=Array.from(x.val).length;
+   next+=x.i-offset;changes.push({...x,at:next});next+=size;offset=x.end
+ }
+ pieces.push(a.s.slice(a.u16[offset]));
+ const text=pieces.join('');
+ return {text,changes}
+}
+function jsonFields(raw){
+ const s=raw.startsWith('\ufeff')?raw.slice(1):raw;
+ const obj=JSON.parse(s);
+ const declared=obj&&typeof obj==='object'&&!Array.isArray(obj)&&typeof obj.text==='string'&&typeof obj.sha256_utf8==='string'&&/^[a-f0-9]{64}$/i.test(obj.sha256_utf8)?obj.sha256_utf8.toLowerCase():'';
+ const list=[];let last='',allFlags=0,keyFlags=0,hints=0,duplicates=false;
+ let stack=[],protectedDepth=0,shield=[];let upcoming='';
+ const fixedKey=k=>/^(?:url|href|src|source|file|path|id|sha\d*|hash|signature|code|math|formula|command|config|token|key|aigc|producer|produceid|propagateid|metadata|meta|headers|instructions|system|tool_calls|prompt|c2pa|author|link|checksum|secret|password|api_key)$/i.test(k);
+ for(let i=0;i<s.length;i++){
+   const ch=s[i];
+   if(ch==='{'||ch==='['){stack.push(ch==='{'?new Set():null);const v=fixedKey(upcoming)?1:0;shield.push(v);protectedDepth+=v;upcoming='';continue}
+   if(ch==='}'||ch===']'){stack.pop();protectedDepth-=shield.pop()||0;continue}
+   if(ch!=='"')continue;
+   let j=i+1;while(j<s.length&&s[j]!=='"'){if(s[j]==='\\')j++;j++}
+   if(list.length>=20000)throw Error('JSON 字符串超过 2 万项，已停止检查。');
+   const value=JSON.parse(s.slice(i,j+1));let p=j+1;while(p<s.length&&/\s/.test(s[p]))p++;
+   const key=s[p]===':',direct=last;
+   if(key){
+     const keys=stack.at(-1);if(keys){if(keys.has(value))duplicates=true;keys.add(value)}
+     let t=p+1;while(t<s.length&&/\s/.test(s[t]))t++;
+     last=s[t]==='"'?value:'';upcoming=s[t]==='{'||s[t]==='['?value:''
+   }else last='';
+   const a=analyze(value,key?'key':'text');
+   const caption=key?'键':(direct?reveal(direct.slice(0,55)):'值');
+   const score=(key?-500:0)+(a.high?120:a.review?40:a.flags?8:0)+(/^(text|body|content|message|description)$/i.test(direct)?200:0)+Math.min(a.n,1000)/100;
+   list.push({value,key,caption,flags:a.flags,extra:a.extra,score,idx:list.length,rawAt:i+(s===raw?0:1),sensitive:!!protectedDepth||fixedKey(direct)});
+   allFlags+=a.flags;if(key)keyFlags+=a.flags;hints+=a.extra;i=j
+ }
+ let selected=0;
+ list.forEach((o,i)=>{if(o.score>list[selected].score)selected=i});
+ const digestStatus=declared&&!duplicates?(/\p{Cs}/u.test(obj.text)||localSHA(new TextEncoder().encode(obj.text))!==declared?'mismatch':'match'):'';
+ return {list,selected,allFlags,keyFlags,hints,duplicates,digestStatus,rawFlags:countFlags(raw)}
+}
+const $=id=>document.getElementById(id);
+const dom=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e};
+const set=(id,t)=>$(id).textContent=t;
+const show=(id,yes=true)=>$(id).hidden=!yes;
+const state={a:null,b:null,json:null,source:'',file:null,edits:[],view:'Result',filter:'',page:0,confirmed:false,hard:false,busy:false,version:0,fileSeq:0};
+const opts=()=>({pairs:$('pairs').checked,zero:$('zero').checked,space:$('space').checked,join:$('join').checked});
+function error(t){set('err',t||'');show('err',!!t)}
+let toastId,timer;
+function toast(t){set('message',t);show('message');clearTimeout(toastId);toastId=setTimeout(()=>show('message',false),3300)}
+function status(t,msg,kind=''){
+ $('status').className=kind;set('headline',t);set('brief',msg);
+ $('signal').setAttribute('href',kind==='ok'?'#okI':kind==='warn'||kind==='risk'?'#alert':'#info')
+}
+function block(){for(const k of ['copy','download','report'])$(k).disabled=true;show('manual',false);$('manual').value='';$('approve').checked=false}
+function resetOutput(msg=''){
+ state.version++;state.a=state.b=null;state.edits=[];state.json=null;state.view='Result';state.filter='';state.page=0;state.hashes=null;state.known='';state.hard=false;state.refConflict=false;state.comment='';state.field=null;
+ $('inResult').replaceChildren();show('choiceBar',false);block();['prefs','confirmRow','jsonoptions','pagination'].forEach(k=>show(k,false));
+ for(const k of ['field','jsonSummary','issues','fingerprint','rows','comparison'])$(k).replaceChildren();
+ set('scope',msg?'已停止':'等待输入');set('hint',msg?'没有导出不完整的结果。':'先保留原稿，确认改动后再复制。');set('issueTag','0');set('compTag','可选');set('copytext','复制结果');set('tDiff','改动');set('tMark','原文标记');
+ status(msg?'无法完成检查':'输入后自动检查',msg||'可先试用示例，查看倒序双字如何恢复。',msg?'risk':'');
+ set('rows',msg?'检查未完成。':'还没有输入。');renderView()
+}
+// For file viewers without SubtleCrypto. Input is bounded by the text/file limits.
+function localSHA(bytes){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H=Uint32Array.of(0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19);
+  const size=bytes.length,pad=new Uint8Array(Math.ceil((size+9)/64)*64);
+  pad.set(bytes);pad[size]=128;const d=new DataView(pad.buffer);d.setUint32(pad.length-4,size*8);
+  const w=new Uint32Array(64),r=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let j=0;j<pad.length;j+=64){
+    let [a,b,c,e,f,g,h,k]=H;
+    for(let i=0;i<64;i++){
+      const x=w[i-15],y=w[i-2];
+      w[i]=i<16?d.getUint32(j+4*i):w[i-16]+(r(x,7)^r(x,18)^(x>>>3))+w[i-7]+(r(y,17)^r(y,19)^(y>>>10));
+      let t=k+(r(f,6)^r(f,11)^r(f,25))+((f&g)^(~f&h))+K[i]+w[i];
+      let z=(r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c));
+      k=h;h=g;g=f;f=(e+t)>>>0;e=c;c=b;b=a;a=(t+z)>>>0
+    }
+    const v=[a,b,c,e,f,g,h,k];for(let i=0;i<8;i++)H[i]+=v[i]
+  }
+  return Array.from(H,x=>x.toString(16).padStart(8,'0')).join('')
+}
+async function hashBytes(bytes){
+  if(globalThis.crypto?.subtle){
+    try{return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')}catch{}
+  }
+  return localSHA(bytes)
+}
+function utf8Hash(s){return /\p{Cs}/u.test(s)?Promise.resolve(''):hashBytes(new TextEncoder().encode(s))}
+function visualCheck(a){
+  if(!a.can.pairs||!document.createRange)return null;
+  const probe=$('probe'),tests=[];
+  try{
+    for(const e of a.plan){
+      if(e.what!=='pairs')continue;
+      if(tests.length===250)return null;
+      const span=dom('span',a.s.slice(a.u16[e.i],a.u16[e.end]));
+      span.style.display='inline-block';probe.append(span);tests.push({span,count:a.c[e.i+1].length,expected:e.val})
+    }
+    const r=document.createRange();
+    for(const t of tests){
+      const node=t.span.firstChild;
+      r.setStart(node,1);r.setEnd(node,1+t.count);const first=r.getBoundingClientRect();
+      r.setStart(node,1+t.count);r.setEnd(node,node.length-1);const second=r.getBoundingClientRect();
+      if(!first.width||!second.width)return null;
+      if(!(first.left>second.left))return false;
+    }
+    return tests.length>0
+  }catch{return null}finally{probe.replaceChildren()}
+}
+async function selftest(){
+  const result=$('checks');set('checks','正在检查…');const tests=[];
+  function check(name,fn){let yes=false;try{yes=fn()===true}catch{}tests.push([name,yes])}
+  const demo='推\u202e陷荐\u202c阱',checked=analyze(demo);
+  const fix=s=>applyPlan(analyze(s),{pairs:true,zero:true,space:false}).text;
+  check('双字还原',()=>checked.flags===2&&fix(demo)==='推荐陷阱');
+  check('零宽空格',()=>fix('知\u200b识')==='知识');
+  check('重复处理',()=>fix(fix(demo))===fix(demo));
+  check('保留复杂方向',()=>fix(demo+'\u202e')===demo+'\u202e');
+  check('保留代码',()=>fix('`'+demo+'`')==='`'+demo+'`');
+  check('保留合法连接',()=>fix('A\u200dB x\u2062y \u{1f469}\u200d\u{1f4bb} 一\u{e0100}')==='A\u200dB x\u2062y \u{1f469}\u200d\u{1f4bb} 一\u{e0100}');
+  check('JSON 一层解析',()=>jsonFields('{"text":"推\\u202e陷荐\\u202c阱"}').allFlags===2&&jsonFields('{"text":"\\\\u202e"}').allFlags===0);
+  check('混用字母',()=>analyze('p\u0430th').types.has('混用字母'));
+  check('数字引用',()=>analyze('&#x202E;').types.has('字符引用'));
+  check('文本摘要',()=>localSHA(new TextEncoder().encode('abc'))==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  check('只差结尾',()=>compareCore('甲 ','甲\n').tailOnly&&!compareCore('甲 乙','甲乙').tailOnly);
+  check('对齐不改原稿',()=>{const r=compareCore('### 题\n* **第一层，甲** 人\n* **第二层，乙** 人','《题》\n- 【第一层，甲】 人\n- 【第二层，乙】 人',true);return r.equal&&!r.exact&&!r.lfEqual});
+  check('保留末尾零宽符',()=>!compareCore('甲\u200b','甲').tailOnly);
+  check('双稿插入',()=>{const t=displayDiff('开会','不开会');return t.groups.length===1&&t.counts.insert===1});
+  check('换行编码',()=>!displayDiff('甲\r\n','甲\n').equal&&displayDiff('甲\r\n','甲\n',false,true).equal);
+  check('任意标题与列表',()=>displayDiff('## 题\n* **方法** 注','《题》\n- 【方法】 注',true).equal);
+  check('末尾空白实测',()=>displayDiff('甲 ','甲\n').tail&&countExact('甲 乙','甲乙')===0);
+  const bad=tests.filter(v=>!v[1]);
+  const pos=visualCheck(checked);
+  result.className=bad.length?'problem':'goodText';
+  set('checks', (tests.length-bad.length)+' / '+tests.length+' 项规则自检通过。'+(bad.length?'未通过 '+bad.map(x=>x[0]).join('、')+'。':'')+' 浏览器单行字序'+(pos===true?'核对通过。':pos===false?'与规则不一致。':'未能核对。')+'不读取剪贴板，不检查外部应用。')
+}
+function detectKind(src,selected,ext){
+ if(selected!=='auto')return selected;
+ if(ext==='json')return 'json';
+ if(ext&&!['txt','md','markdown'].includes(ext))return 'read';
+ if(ext==='md'||ext==='markdown')return 'md';
+ if(/^\s*(?:\{|\[(?:\s*["0-9\-[{]|\s*\]|\s*(?:true|false|null)\b))/.test(src)||/^\s*"(?:[^"\\]|\\.)*"\s*$/.test(src))return 'json';
+ if(/^(?:#{1,6} |[-*] |\s*```|~~~|---\s*$)/m.test(src))return 'md';
+ return 'text'
+}
+function openFieldList(){
+ const json=state.json,sel=$('field');sel.replaceChildren();
+ const frag=document.createDocumentFragment();
+ for(const item of json.list){
+   const num=item.flags+item.extra;
+   const t=(item.idx+1)+' · '+item.caption+' · '+Array.from(item.value).length+' 码点'+(num?' · '+item.flags+' 标记 / '+item.extra+' 线索':'');
+   const opt=dom('option',t);opt.value=String(item.idx);frag.append(opt)
+ }
+ sel.append(frag);sel.value=String(json.selected);
+ set('jsonSummary','JSON 源码 '+json.rawFlags+' 个标记，解码后全部键和值共 '+json.allFlags+' 个标记（键内 '+json.keyFlags+'），另有 '+json.hints+' 条线索。'+(json.duplicates?'有重复键，已分别列出。':'')+(json.digestStatus==='match'?'text 与自带摘要一致。':json.digestStatus==='mismatch'?'text 与文件自带摘要不匹配。':'')+'结果仅针对所选字段，键与已识别的敏感字段只检查。');
+ show('jsonoptions')
+}
+function changeField(){
+ const j=state.json;const f=j.list[Number($('field').value)];state.field=f;
+ state.kind=f.key?'key':f.sensitive||j.duplicates||j.digestStatus==='mismatch'?'read':'text';
+ state.a=analyze(f.value,state.kind);state.view='Result';state.comment=j.duplicates?'JSON 存在重复键，所有字段只检查。':j.digestStatus==='mismatch'?'text 与自带摘要不匹配，已停止导出。请核对原件。':'';
+ refresh(true)
+}
+function start(){
+ clearTimeout(timer);error('');block();state.busy=false;
+ const raw=state.file?.text??$('entry').value;
+ state.source=raw;state.comment='';state.field=null;
+ const shownFile=state.file;
+ show('fileDesc',!!shownFile);
+ set('fileDesc',shownFile?shownFile.display+' · '+shownFile.bytes.toLocaleString('en-US')+' B'+(shownFile.text.includes('\r')?' · 原始行尾已保留':''):'');
+ set('count',raw.length<=MAX?Array.from(raw).length.toLocaleString('en-US')+' 码点':'长度超限');
+ resetOutput();
+ if(!raw.length){if(shownFile)status('文件为空','没有需要检查的内容。');return}
+ if(raw.length>MAX){resetOutput('超过 30 万个 UTF-16 代码单元。请按完整段落分段检查。');return}
+ try{
+   const mode=detectKind(raw,$('mode').value,shownFile?.ext);
+   if(mode==='json'){
+     try{state.json=jsonFields(raw)}
+     catch(e){if(!(e instanceof SyntaxError))throw e;state.comment='JSON 解析失败，仅检查源码。未验证任何解码后的字段。';state.invalid=true}
+     if(state.json&&state.json.list.length){openFieldList();changeField();return}
+     if(!state.comment)state.comment='此 JSON 没有字符串，仅检查源码。';
+     state.json=null;state.kind='read'
+   }else state.kind=mode;
+   state.a=analyze(raw,state.kind);refresh(true)
+ }catch(e){resetOutput(e.message||'处理失败，请分段重试。')}
+}
+function refresh(fresh=false){
+ const a=state.a;if(!a)return;
+ if(fresh){
+   state.filter='';state.page=0;
+   $('pairs').checked=true;$('zero').checked=true;$('space').checked=false;$('join').checked=false;state.visual=visualCheck(a);
+   for(const [id,num] of [['doPair',a.can.pairs],['doZero',a.can.zero],['doSpace',a.can.space],['doJoin',a.can.join]])show(id,num>0);
+   show('prefs',a.plan.length>0)
+ }
+ block();state.known='';state.hashes=null;set('fingerprint','正在计算文本摘要…');
+ const version=++state.version;
+ const result=applyPlan(a,opts());state.edits=result.changes;
+ state.b=result.changes.length?analyze(result.text,a.kind):a;
+ const b=state.b;
+ const again=applyPlan(b,opts()).text;
+ state.unstable=again!==b.s;
+ state.hard=!!(state.unstable||state.visual===false||b.high||b.oddDir||b.types.has('隐藏结构')||b.types.has('指令线索')||(b.typesList.get('字符引用')===1&&b.kind==='md')||state.comment||state.kind==='key'||state.kind==='read');
+ state.jsonOther=state.json&&(state.json.allFlags>a.flags||state.json.hints>a.extra);
+ state.refConflict=false;
+ state.exportValue=state.hard?escapedCopy(a.s):b.s;
+ if(state.hard&&state.exportValue===a.s)state.exportValue='';
+ state.needs=!!(!state.hard&&(state.edits.length||b.review||state.jsonOther));
+ const label=state.field?'JSON · '+(state.field.idx+1)+' 号'+(state.field.key?'键':'值'):({read:'只检查',md:'Markdown',text:'普通文本'})[a.kind];
+ set('scope',label+' · '+(a.n!==b.n?a.n+' → ':'')+b.n+' 码点');
+ set('issueTag',a.flags+' 个标记'+(a.extra?' · '+a.extra+' 条线索':''));
+ set('tDiff','改动'+(state.edits.length?' '+state.edits.length:''));
+ set('tMark','原文标记'+(a.flags?' '+a.flags:''));
+ describe();renderView();renderDetails();compareNow();enableOutput();
+ const task=[utf8Hash(state.source),utf8Hash(a.s),utf8Hash(b.s),utf8Hash(tailBase(toLF(b.s)))];
+ Promise.all(task).then(h=>{
+  if(version!==state.version)return;
+  state.hashes=h;
+  set('fingerprint',h[1]?'所查文本 SHA-256 · '+h[1]+(a.s!==b.s?'\n预览 SHA-256 · '+h[2]:''):'此环境无法为当前字符串计算精确摘要。');
+  $('fingerprint').style.whiteSpace='pre-wrap';
+  describe();enableOutput()
+ })
+}
+function escapedCopy(s){
+ return Array.from(s,c=>flag(c)?'['+ucode(c)+']':c).join('')
+}
+function describe(){
+ const {a,b,edits,hard,known,jsonOther}=state;if(!a)return;
+ const swaps=edits.filter(e=>e.what==='pairs').length,z=edits.filter(e=>e.what==='zero').length,joins=edits.filter(e=>e.what==='join').length,sp=edits.length-swaps-z-joins;
+ let level='',head='',msg='';
+ const top=[...a.types].sort((x,y)=>a.typesList.get(y[0])-a.typesList.get(x[0])).map(([k,v])=>k+' '+v+' 处').slice(0,3).join('、');
+ if(state.comment){level='risk';head='仅检查 · '+a.flags+' 个标记';msg=state.comment}
+ else if(a.oddDir){level='risk';head='方向控制未配对';msg='有 '+a.oddDir+' 处边界不完整或跨行。直接删除可能改变字序，已暂停自动处理。'}
+ else if(edits.length){
+  level=hard?'risk':known==='good'?'ok':'warn';
+  head=known==='good'?'未发现规则内异常':'建议核对 '+edits.length+' 处改动';
+  msg=[swaps?'还原 '+swaps+' 处双字顺序':'',z?'移除 '+z+' 个零宽空格':'',joins?'移除 '+joins+' 个连接或断行符':'',sp?'转换 '+sp+' 个特殊空格':''].filter(Boolean).join('，')+'。';
+  msg+=swaps&&known!=='good'?'按逻辑字序生成候选，需确认原意。':'';
+  msg+=b.flags?'仍保留 '+b.flags+' 个标记。':'复扫未发现特殊字符。';
+ }
+ else if(a.badDir||a.dir){level='warn';head=a.pairs?'发现 '+a.pairs+' 处双字方向覆盖':'检测到方向控制';msg=a.badDir?'可能涉及混合方向、保护区或复杂嵌套。已保留原文，请核实逻辑字序。':'已保留原始字序和标记。仅删方向符会有倒序风险。'}
+ else if(a.flags+a.extra){
+   level=(a.high?'risk':a.review?'warn':'info');
+   head=a.review||a.high?'发现需复核的内容':'检测到可有正常用途的字符或写法';
+   msg=top+'。'+(a.types.has('编码异常')?'回查原始编码，无法可靠补字。':a.types.has('混用字母')?'外形相近的字母可能来自不同文字系统。':'保留原值，展开检测明细查看原因。')
+ }else{level='ok';head=known==='good'?'未发现规则内异常':'未发现规则内异常';msg='未检出特殊字符或结构线索。要排查普通错字或已丢失标记的倒序，请对照可信原稿。'}
+ if(swaps&&state.visual===true&&known!=='good')msg+=' 已分别核对各双字片段的单行显示顺序。';
+ if(swaps&&state.visual===null)msg+=' 未能独立核对全部单行显示顺序。';
+ if(state.visual===false)msg+=' 浏览器排版与还原规则不符，已关闭正文导出。';
+ if(a.protectN)msg+=' 保护区有 '+a.protectN+' 个标记，未改动。';
+ if(jsonOther)msg+=' 其他 JSON 字段也有标记或线索。';
+ if(state.unstable)msg+=' 重复检查不稳定，已关闭正文导出。';
+ if(hard&&level==='warn'&&b.high)level='risk';
+ status(head,msg,level);
+ state.summary=head+'。'+msg;
+}
+function enableOutput(){
+ const {a,b}=state;if(!a)return;
+ const cannot=state.known==='bad'||!!state.comment||!state.exportValue||state.busy||!state.hashes;
+ const isLocked=state.hard;
+ const needsReview=(state.needs||state.refConflict)&&!isLocked;
+ show('confirmRow',needsReview&&!cannot);
+ set('consent',state.refConflict?'已核对与对照稿的差异，仍采用当前预览':state.edits.length?'已核对改动和保留内容':'已核对需保留的原文内容');
+ set('copytext',isLocked&&state.exportValue?'复制标记版':state.edits.length?'复制修复稿':state.field?'复制所选值':'复制文本');
+ const eligible=!cannot&&(!needsReview||$('approve').checked);
+ $('copy').disabled=$('download').disabled=!eligible;
+ $('report').disabled=state.busy||!state.hashes;
+ hint()
+}
+function hint(){
+ const {a,b}=state;if(!a)return;
+ let h=state.view==='Mark'?'方括号显示原文中的特殊字符，顺序按实际存储排列。':state.view==='Diff'?'左侧为存储顺序，右侧为建议结果。':'预览里的彩色标记只用于说明。';
+ if(state.known==='bad')h='原始错序稿不能作为已修复文本导出。';
+ else if(state.hard)h=state.exportValue&&!state.comment?'已关闭正文导出。仅导出原文标记版，把特殊字符写成可见的 [U+…]，仅供排查。':'已关闭正文导出。可查看检测明细或下载简报。';
+ else if(state.view==='Result'&&!b.flags)h=state.edits.length?'原输入未变。切换到「改动」查看每一处处理。':'按当前字序保留文本。';
+ else if(b.flags)h+=' 正文导出将保留预览中仍有的特殊字符。';
+ if(state.field&&!state.comment)h+=' 仅导出该字段，不回写 JSON。';
+ if((state.view==='Mark'?a:b).n>14000&&state.view!=='Diff')h+=' 仅预览前 14,000 码点，检查和导出覆盖全文。';
+ if(state.refConflict&&!state.hard)h='修复稿与对照框的原写法不同，见「对照与回读」。 '+h;
+ set('hint',h)
+}
+function renderView(){
+ const {a,b,view,edits}=state;
+ const root=$('view');root.replaceChildren();root.className='';root.scrollTop=0;
+ for(const v of ['Result','Diff','Mark'])$('t'+v).setAttribute('aria-pressed',v===view?'true':'false');
+ if(!a){root.className='empty';const svg=document.querySelector('.brand svg').cloneNode(true);root.append(svg,'结果将在这里显示');return}
+ if(view==='Diff'){
+  root.className='changes';
+  if(!edits.length){root.append('没有自动改动。可切换到「原文标记」查看实际顺序。');hint();return}
+  for(const x of edits.slice(0,250)){
+    const {line,col}=where(a,x.i);
+    const div=dom('div',undefined,'diff');
+    div.append(dom('div','第 '+line+' 行 · 第 '+col+' 列','small'),dom('mark',a.c.slice(x.i,x.end).map(shown).join('')),' → ',dom('strong',x.val===''?'移除':x.what==='space'?'普通空格':x.val));
+    root.append(div)
+  }
+  if(edits.length>250)root.append('此处仅列出前 250 处，完整差异请核对导出文件。');
+ }else{
+  const marked=view==='Mark',subject=marked?a:b;
+  let part='',tagN=0,ei=0;
+  const flush=()=>{if(part){root.append(part);part=''}};
+  for(let k=0;k<Math.min(subject.n,14000);k++){
+    while(ei<edits.length&&edits[ei].at<k)ei++;
+    if(!marked&&edits[ei]?.at===k){
+      while(edits[ei]?.at===k&&edits[ei].val==='')ei++;
+      let edit=edits[ei];
+      if(edit?.at===k&&edit.val&&tagN<1200){flush();root.append(dom('mark',edit.val,'done'));tagN++;k+=Array.from(edit.val).length-1;ei++;continue}
+    }
+    const ch=subject.c[k];
+    if(!flag(ch)){part+=ch;continue}
+    const m=shown(ch);
+    if(tagN++>=1200){part+=m;continue}
+    flush();const level=reason(ch,subject.c[k-1],subject.c[k+1],k)[1];
+    const t=dom('mark',m,level===2?'hard':level===0?'note':'');t.title=ucode(ch);root.append(t)
+  }flush();
+  if(!subject.n)root.append('（空字符串）')
+ }
+ hint()
+}
+function renderDetails(){
+ const a=state.a;if(!a)return;
+ const buttons=$('issues'),root=$('rows');
+ buttons.replaceChildren();root.replaceChildren();
+ const sorted=[...a.types].sort((x,y)=>a.typesList.get(y[0])-a.typesList.get(x[0]));
+ if(sorted.length)for(const [k,n] of [['',a.flags+a.extra],...sorted]){
+   const b=dom('button',k||'全部',k===state.filter?'chosen':'');
+   b.append(dom('b',String(n)));b.onclick=()=>{state.filter=k;state.page=0;renderDetails()};buttons.append(b)
+ }
+ let events=a.events.filter(e=>!state.filter||e.group===state.filter);
+ const pages=Math.ceil(events.length/10);
+ if(!events.length)root.append(dom('p',a.flags+a.extra?'此类明细超出展示上限，请分段检查。':'没有检出标记或结构线索。','small'));
+ if(a.flags+a.extra>MAXLOG)root.append(dom('p','总数覆盖全文，位置仅展示首先记录的 '+MAXLOG+' 项。','small'));
+ for(const e of events.slice(state.page*10,state.page*10+10)){
+   const loc=where(a,e.k),el=dom('div',undefined,'finding'),left=dom('div'),right=dom('div');
+   const code=e.real?ucode(a.c[e.k])+' '+(nameOf(a.c[e.k])===ucode(a.c[e.k])?'':nameOf(a.c[e.k])):e.group;
+   left.append(dom('b',code),dom('div','第 '+loc.line+' 行 · 第 '+loc.col+' 列','desc'));
+   const ct=dom('div',undefined,'context');
+   const cut=(i,j)=>a.c.slice(i,j).map(x=>x==='\n'||x==='\r'?'↵':shown(x)).join('');
+   ct.append(cut(Math.max(0,e.k-10),e.k),dom('mark',cut(e.k,e.k+Math.min(e.len,50))+(e.len>50?'…':'')),cut(e.k+e.len,e.k+e.len+10));
+   right.append(ct,dom('div',(e.guard?'保护区 · ':'')+e.desc,'desc'));
+   if(e.group==='混用字母')right.append(dom('div',a.c.slice(e.k,e.k+Math.min(e.len,40)).map(v=>shown(v)+' '+ucode(v)).join(' · '),'desc'));
+   el.append(left,right);root.append(el)
+ }
+ show('pagination',pages>1);set('cur',(state.page+1)+' / '+pages);$('prev').disabled=state.page<=0;$('next').disabled=state.page>=pages-1
+}
+const OP={insert:'B 新增',remove:'B 删去',replace:'两边写法不同'};
+const strSlice=(side,i,j)=>side.cp.slice(i,j).join('');
+const note=(x)=>dom('div',x,'small');
+function button31(text,action,cls=''){const e=dom('button',text,cls);e.type='button';e.onclick=action;return e}
+function details31(title,open=false){const e=dom('details',undefined,'mini31');e.open=open;e.append(dom('summary',title));return e}
+function tag31(c){
+ if(c===' ')return '空格';
+ if(c==='\n')return '换行 LF';
+ if(c==='\r')return '回车 CR';
+ if(c==='\t')return '制表 TAB';
+ if(c==='\u200b')return '零宽空格';
+ if(c==='\u00a0')return '不换行空格';
+ return flag(c)?nameOf(c):''
+}
+function tokens31(el,chars,changed=false){
+ let text='';
+ const flush=()=>{if(text){el.append(text);text=''}};
+ for(const c of chars){
+  const label=tag31(c);
+  if(label&&(changed||c!==' ')){
+   flush();const chip=dom('i',label);chip.title=ucode(c);el.append(chip);
+   if(c==='\n'&&!changed)el.append('\n')
+  }else text+=c
+ }
+ flush()
+}
+function info31(c){return tag31(c)||c}
+function tiny31(side,i,j,lim=15){
+ if(i===j)return '∅';
+ const u=side.cp.slice(i,Math.min(j,i+lim)).map(c=>tag31(c)?'['+tag31(c)+']':c).join('');
+ return u+(j-i>lim?'…':'')
+}
+function snippet31(t,i,j,id,who){
+ const e=dom('div',undefined,'delta'),top=dom('div',undefined,'loc'),loc=diffLocation(t,i,j);
+ top.append(dom('b',id,'chip '+id),dom('strong',who));
+ const place=i===j?(i===t.cp.length?'文末':('第 '+(i+1)+' 位前')):('第 '+(i+1)+(j>i+1?'–'+j:'')+' 位');
+ const s=dom('div',undefined,'txt'),mark=dom('mark',undefined,id);
+ const begin=Math.max(0,i-18),end=Math.min(t.cp.length,j+18);
+ if(begin)s.append('…');
+ tokens31(s,t.cp.slice(begin,i));
+ if(i===j){const z=dom('i','此处为空');mark.append(z)}
+ else if(j-i>56){tokens31(mark,t.cp.slice(i,i+25),true);mark.append(dom('i','中间 '+(j-i-50)+' 位已收起'));tokens31(mark,t.cp.slice(j-25,j),true)}
+ else tokens31(mark,t.cp.slice(i,j),true);
+ s.append(mark);
+ tokens31(s,t.cp.slice(j,end));
+ if(end<t.cp.length)s.append('…');
+ e.append(top,note('第 '+loc.line+' 行 · 第 '+loc.column+' 列 · '+place),s);
+ return e
+}
+function glyph31(s){
+ const arr=Array.from(s);
+ return arr.map(c=>info31(c)+' '+ucode(c)).join('  ·  ')
+}
+function magnify31(t,i,j,id){
+ const d=dom('div',undefined,'delta'),codes=dom('div',undefined,'hash'),str=dom('div',undefined,'fullTxt');
+ let page=0;
+ const total=Math.max(1,Math.ceil((j-i)/100)),nav=dom('div',undefined,'row'),number=note('');
+ const back=button31('上页',()=>{page--;render()}),next=button31('下页',()=>{page++;render()});
+ nav.append(back,number,next);
+ function render(){
+  const start=i+page*100,end=Math.min(start+100,j);
+  str.replaceChildren();tokens31(str,t.cp.slice(start,end),true);
+  codes.textContent=i===j?'这里没有字符。':glyph31(strSlice(t,start,end));
+  number.textContent=(page+1)+' / '+total;
+  back.disabled=!page;next.disabled=page>=total-1;nav.hidden=total===1
+ }
+ d.append(dom('strong',id+' · 此段 '+(j-i)+' 码点'),str,nav,codes);render();return d
+}
+function find31(parent,m,g,left,right,ctx){
+ const a=m.a,b=m.b;
+ const f=dom('div',undefined,'rowStart'),input=dom('input',undefined,'findWord');
+ input.type='text';input.placeholder='输入要精确查找的字词';input.maxLength=140;
+ input.spellcheck=false;input.autocomplete='off';input.setAttribute('aria-label','全文精确查找');
+ const short=(t,i,j)=>strSlice(t,Math.max(0,i-3),Math.min(j+3,i+22)).replace(/[\r\n]/g,'').trim();
+ const q=[short(a,g.x,g.y),short(b,g.z,g.w)].filter(s=>s&&!countFlags(s));
+ const result=note('');
+ const valid=t=>t&&t.length<=140&&!countFlags(t)&&!t.includes('\n')&&!t.includes('\r');
+ let auto=q.find(s=>a.s.includes(s)!==b.s.includes(s))||[left,right].find(s=>valid(s)&&s.trim())||q[0]||'';
+ input.value=ctx.query===null?auto:ctx.query;
+ function check(){
+  const t=input.value;
+  if(!t){result.textContent='输入一段原句，看看两边还能否逐字找到。';return}
+  const ca=countExact(a.s,t),cb=countExact(b.s,t);
+  result.textContent='A 命中 '+ca+' 次，B 命中 '+cb+' 次。'+(ca&&!cb?'B 中找不到这段原文。':cb&&!ca?'A 中找不到这段文字。':'')+(countFlags(t)?'查找词含特殊字符。':'')+'按字面匹配，区分大小写、空格，不重叠计数。'
+ }
+ input.oninput=()=>{ctx.query=input.value;check()};
+ f.append(input,button31('试查附近原句',()=>{ctx.query=null;input.value=auto;check()},'soft'));
+ check();parent.append(dom('h3',m.projected?'在比较副本中查找':'在两份全文中查找'),f,result)
+}
+function stage31(row,m,g,ctx){
+ const mode=dom('div',undefined,'toolRow'),duo=dom('div',undefined,'twin'),caption=note('');
+ const targets=[[m.a,g.x,g.y,'A'],[m.b,g.z,g.w,'B']];
+ const buttons=[],q=dom('div',undefined,'demo31');
+ let option=ctx.option??((['空白排版','换行','特殊字符'].includes(g.kind))?1:0);
+ function render(){
+  duo.replaceChildren();
+  buttons.forEach((o,i)=>o.setAttribute('aria-pressed',String(i===option)));
+  let clipped=false;
+  for(const [side,i,j,id] of targets){
+   const item=dom('div',undefined,'delta'),view=dom('div',undefined,'real31');view.setAttribute('tabindex','0');
+   let end=j;
+   if(option===0)end=Math.min(side.cp.length,j+12);
+   if(option===2&&end){
+    let lo=0,hi=side.idx.length-1;
+    while(lo<hi){const h=(lo+hi)>>1;if(side.idx[h]<end)lo=h+1;else hi=h}
+    end=side.idx[Math.max(0,lo-1)]
+   }
+   let start=Math.max(0,option===0?i-14:Math.min(i-5,end));
+   if(end-start>90){start=end-90;clipped=true}
+   if(option!==0){
+    const window=side.cp.slice(start,end);
+    const nl=Math.max(window.lastIndexOf('\n',Math.max(0,i-start-1)),window.lastIndexOf('\r',Math.max(0,i-start-1)));
+    if(nl>=0&&start+nl<i&&start+nl<end)start+=nl+1;
+   }
+   const sample=strSlice(side,start,end);
+   view.append(sample);
+   if(option!==0)view.append(dom('b','甲'));
+   item.append(dom('strong',id,'small'),view);duo.append(item);
+   if(option&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{view.scrollLeft=view.scrollWidth;view.scrollTop=view.scrollHeight})
+  }
+  caption.textContent=(['浏览器按原字符显示局部。长行可以横向滑动。','在各自高亮段末尾加一个“甲”。空的一侧就在标记处输入。暂不显示后文。','从原样出发，在同一位置先退一格再输入“甲”。空段可能退掉前文。按本页分段模拟，实际键盘可能不同。'][option])+(clipped?' 仅显示片段末端。':'')+'演示不改原文。'
+ }
+ for(const [n,s] of ['原样显示','接着打甲','退格后打甲'].entries()){const b=button31(s,()=>{ctx.option=option=n;render()});mode.append(b);buttons.push(b)}
+ q.append(dom('h3','看实际显示效果'),mode,duo,caption);
+ const impact=consequence(m,g);
+ q.append(dom('div',impact,'desc31'));
+ if(g.kind==='方向控制'||/[\p{Bidi_Control}]/u.test(strSlice(m.a,Math.max(0,g.x-14),g.y+12)+strSlice(m.b,Math.max(0,g.z-14),g.w+12)))q.append(dom('div','可能存在方向覆盖。上方高亮按存储顺序展示，请勿把此处显示效果当作字序证据。','advice'));
+ render();row.append(q)
+}
+function mapping31(parent,rawA,rawB,m){
+ if(!m.project)return;
+ const list=details31('哪些写法被临时转换了？',true),all=[];
+ for(const [s,label] of [[rawA,'A'],[rawB,'B']]){
+  const old=toLF(s).split('\n'),proj=toLF(normalCase(s)).split('\n');
+  for(let i=0;i<old.length;i++)if(old[i]!==proj[i])all.push([label,i+1,old[i],proj[i]])
+ }
+ if(!all.length){parent.append(note('未匹配可转换的标题或列表。'));return}
+ const wrap=dom('div'),nav=dom('div',undefined,'rowStart'),count=note('');
+ let n=0;
+ function render(){
+  wrap.replaceChildren();count.textContent=(n+1)+'–'+Math.min(n+4,all.length)+' / '+all.length;
+  for(const [name,line,from,to] of all.slice(n,n+4)){
+   const div=dom('div',undefined,'mapping');
+   const short=s=>{const c=Array.from(s);return reveal(c.length>180?c.slice(0,120).join('')+'…'+c.slice(-55).join(''):s)};
+   div.append(note(name+' · 第 '+line+' 行，长行节选'),dom('div','原写法 '+short(from),'txt'),dom('div','比较用 '+short(to),'txt'));wrap.append(div)
+  }
+  prev.disabled=n<4;next.disabled=n+4>=all.length
+ }
+ const prev=button31('前四行',()=>{n-=4;render()}),next=button31('后四行',()=>{n+=4;render()});
+ nav.append(prev,count,next);nav.hidden=all.length<=4;render();list.append(wrap,nav);parent.append(list)
+}
+function explore31(host,rawA,rawB,names,project=false,lf=false){
+ const m=displayDiff(rawA,rawB,project,lf),{a,b,groups,kinds,counts}=m;
+ host.replaceChildren();
+ const ctx={filter:'',index:0,query:null,option:null};
+ const lead=dom('div',undefined,'diffLead'+(m.equal?' same':m.tail?' tail':''));
+ const tailLength=Array.from(tailBase(a.s)).length;
+ let heading=m.exact?'两份文本逐码点相同':m.equal?'原文有差异，应用选项后相同':m.tail?'只差末尾普通空格或换行':'发现 '+groups.length+' 段差异';
+ if(m.tail&&groups.length===1)heading='末尾不同 · A 是'+tiny31(a,groups[0].x,groups[0].y,6)+'，B 是'+tiny31(b,groups[0].z,groups[0].w,6);
+ lead.append(dom('strong',heading),note('A '+names[0]+' · '+a.cp.length+' 码点 / B '+names[1]+' · '+b.cp.length+' 码点'));
+ if(!m.equal)lead.append(note((m.tail?'末尾空白之前的 '+tailLength+' 个码点相同。':'')+'以 A 为基准，B 新增 '+counts.insert+' 段、删去 '+counts.remove+' 段、改写 '+counts.replace+' 段。'));
+ if(m.projected)lead.append(note('上面是临时副本的计数。原始 A '+Array.from(rawA).length+' 码点，B '+Array.from(rawB).length+' 码点。'+(m.exact?'原文也相同。':'原文仍不同。关闭选项可查原始位置。')));
+ host.append(lead);
+ if(m.project)mapping31(host,rawA,rawB,m);
+ if(m.equal){host.append(note(m.exact?'相同只说明两侧内容一致，共有的错字或隐藏字符仍可能存在。':'未改动原文。严格核对时请关闭比较选项。'));return m}
+ if(m.coarse)host.append(dom('div','部分变化范围很大，已标“大段变化”。全篇仍参与比较，这些段内可能有未拆开的相同文字。','advice'));
+ host.append(note('高亮表示存储内容的差异。空格、换行和隐藏字符会显示名称。行列和位置从 1 开始，按 Unicode 码点计。'));
+ const filter=dom('select');filter.setAttribute('aria-label','按类型筛选差异');
+ for(const [key,num] of [['',groups.length],...Object.entries(kinds)]){const opt=dom('option',(key||'全部类型')+' · '+num);opt.value=key;filter.append(opt)}
+ const nav=dom('div',undefined,'navRow'),line=dom('div',undefined,'row'),num=dom('input'),total=note(''),area=dom('div'),list=details31('全部差异 · 点选跳转',true);
+ const previous=button31('上一处',()=>go(ctx.index-1)),next=button31('下一处',()=>go(ctx.index+1));
+ num.type='number';num.min=1;num.step=1;num.inputMode='numeric';num.setAttribute('aria-label','跳到第几处差异');
+ let selection=groups,offset=0;
+ const items=dom('div',undefined,'index31'),range=note(''),controls=dom('div',undefined,'rowStart');
+ const earlier=button31('上一页',()=>{offset-=8;indexList()}),later=button31('下一页',()=>{offset+=8;indexList()});
+ controls.append(earlier,range,later);list.append(items,controls);
+ function indexList(){
+  items.replaceChildren();
+  for(let k=offset;k<Math.min(offset+8,selection.length);k++){
+   const g=selection[k],x=diffLocation(a,g.x,g.y);
+   const z=button31('',()=>{go(k);nav.scrollIntoView?.({block:'start'})});
+   z.setAttribute('aria-pressed',String(k===ctx.index));
+   z.append(dom('b',(k+1)+' · 第 '+x.line+' 行 · '+g.kind),tiny31(a,g.x,g.y)+' → '+tiny31(b,g.z,g.w));items.append(z)
+  }
+  controls.hidden=selection.length<=8;earlier.disabled=offset===0;later.disabled=offset+8>=selection.length;
+  range.textContent=(offset+1)+'–'+Math.min(offset+8,selection.length)+' / '+selection.length;list.hidden=selection.length<2
+ }
+ function go(index){
+  const k=ctx.index=Math.max(0,Math.min(selection.length-1,index)),g=selection[k];
+  num.value=String(k+1);num.max=selection.length;total.textContent='/ '+selection.length;
+  previous.disabled=k===0;next.disabled=k===selection.length-1;offset=Math.floor(k/8)*8;
+  area.replaceChildren();ctx.query=null;ctx.option=null;
+  const row=dom('div',undefined,'diffItem'),title=dom('div',g.kind,'diffHeading');
+  title.append(dom('span',OP[g.op]+' · '+(g.y-g.x)+' → '+(g.w-g.z)+' 码点'));
+  const pair=dom('div',undefined,'twin');
+  pair.append(snippet31(a,g.x,g.y,'A',names[0]),snippet31(b,g.z,g.w,'B',names[1]));
+  row.append(title,pair);stage31(row,m,g,ctx);
+  const more=details31('查看差异原文与码点'),inner=dom('div',undefined,'twin');
+  inner.append(magnify31(a,g.x,g.y,'A'),magnify31(b,g.z,g.w,'B'));more.append(inner);row.append(more);
+  const find=dom('div',undefined,'demo31');
+  find31(find,m,g,strSlice(a,g.x,g.y),strSlice(b,g.z,g.w),ctx);row.append(find);area.append(row);indexList()
+ }
+ filter.onchange=()=>{ctx.filter=filter.value;selection=ctx.filter?groups.filter(x=>x.kind===ctx.filter):groups;go(0)};
+ num.onchange=()=>go((parseInt(num.value,10)||1)-1);
+ num.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();num.onchange()}};
+ line.append(previous,num,total,next);nav.append(filter,line);nav.hidden=groups.length===1;
+ host.append(nav,area,list);go(0);
+ host.append(note('效果演示只针对当前片段和本浏览器。背景、意图、语义对错及外部应用的渲染需另行核实。只看到现有文本，不能据此断定是谁做了改动。'));
+ return m
+}
+const scenes31={
+ any:['文本 A','文本 B','把任意两份内容放到 A 和 B，查看从 A 到 B 增加、删去或改写了什么。无需先修复。'],
+ version:['旧版','新版','先放旧稿，再放新版。可按数字、用字或空白筛选，逐处查看修改。'],
+ back:['传递前','回读稿','A 放实际发出或保存的文本，B 放从目标位置重新取得的内容。这里只比较你提供的版本，不会自动读取外部应用。'],
+ rewrite:['改写前','改写后','检查改写是否动了数字、专名和关键句。用逐字查找验证引用，语义需结合上下文判断。'],
+ repair:['修复前','修复后','可以直接放入两份文本，也可载入检查页的原始输入与修复预览。这里只比较，不会替换原件。']
+};
+const twins={A:null,B:null,seq:{A:0,B:0},busy:{A:false,B:false},timer:0};
+function mode31(duo){
+ show('single',!duo);show('duo',duo);
+ $('duoBtn').setAttribute('aria-pressed',String(duo));$('singleBtn').setAttribute('aria-pressed',String(!duo))
+}
+function labels31(){
+ const role=scenes31[$('scene').value]||scenes31.any;
+ set('sceneNote',role[2]);set('roleA',role[0]);set('roleB',role[1]);return role.slice(0,2)
+}
+function get31(id){
+ const val=$('text'+id).value,file=twins[id];
+ return file&&toLF(file.text)===val?file.text:val
+}
+function stop31(id){twins.seq[id]++;twins.busy[id]=false;twins[id]=null}
+function refill31(id,source){
+ stop31(id);twins[id]=source;$('text'+id).value=source?.text??''
+}
+function err31(msg){set('duoError',msg);show('duoError',!!msg)}
+function measure31(id){
+ const x=get31(id),file=twins[id],f=file?file.name+' · ':'';
+ if(x.length>MAX){set('info'+id,'超过长度上限');return}
+ set('info'+id,f+Array.from(x).length+' 码点 · '+countFlags(x)+' 标记'+(x.includes('\r')?' · 保留 CR':''))
+}
+function recalc31(wait=false){
+ clearTimeout(twins.timer);
+ const names=labels31(),host=$('abResult');
+ host.replaceChildren();
+ if(twins.busy.A||twins.busy.B){set('abLive','正在读取文件…');return}
+ const a=get31('A'),b=get31('B');
+ measure31('A');measure31('B');
+ if(!a&&!b&&!twins.A&&!twins.B){set('abLive','A 和 B 可以是任意两个版本。输入后自动比较。');return}
+ if(a.length>MAX||b.length>MAX){set('abLive','文本超限，已停止比较。每侧最多 30 万个 UTF-16 代码单元。');return}
+ const run=()=>{
+  try{
+   const result=explore31(host,a,b,names,$('alignAB').checked,$('lfAB').checked);
+   set('abLive',a&&b?'':!a&&!b?'两份内容都为空。':(!a?'A':'B')+' 为空，当前按空文本比较。')
+  }catch{host.replaceChildren();set('abLive','比较未完成，请缩小到完整段落后重试。')}
+ };
+ if(wait&&a.length+b.length>3800){set('abLive','正在比较…');twins.timer=setTimeout(run,200)}else run()
+}
+function prepare31(id){
+ const tag=id==='a'?'原始输入':id==='b'?'修复预览':'对照稿';
+ const text=id==='ref'?$('compareText').value:!state.busy?state[id]?.s:undefined;
+ return text===undefined||!text&&id==='ref'?null:{name:tag+'快照',text}
+}
+function allow31(ids){return !ids.some(k=>get31(k).length||twins[k])||confirm('这将替换双稿页中 '+ids.join('、')+' 的内容。继续吗？')}
+function loadDuo31(a,b,role){
+ if(!a||!b){toast('请先在检查页准备好相应内容。');return}
+ if(!allow31(['A','B']))return;
+ refill31('A',a);refill31('B',b);$('scene').value=role;$('alignAB').checked=$('lfAB').checked=false;err31('');mode31(true);recalc31();$('duo').scrollIntoView?.({block:'start'})
+}
+async function open31(id,file){
+ if(!file||!allow31([id]))return;
+ const seq=++twins.seq[id];twins.busy[id]=true;err31('');recalc31();
+ try{
+  if(file.size>MAXFILE)throw Error('每个文件上限为 1 MiB。');
+  let name=file.name,data=new Uint8Array(await file.arrayBuffer());
+  if(fileExt(name)==='zip'){const item=await unpack(data);data=item.data;name=item.name}
+  let s;try{s=decode(data)}catch{throw Error('只支持有效的 UTF-8 文本。')}
+  if(s.length>MAX)throw Error('单份文本超过 30 万 UTF-16 代码单元。');
+  if(seq!==twins.seq[id])return;
+  const label=reveal(name).slice(0,95);
+  refill31(id,{text:s,name:label});recalc31()
+ }catch(e){
+  if(seq!==twins.seq[id])return;
+  twins.busy[id]=false;err31(id+' 新文件未载入，下面仍是原内容。'+e.message);recalc31()
+ }
+}
+function runInline31(){
+ const d=$('inResult');d.replaceChildren();
+ if(!state.a||!state.b||state.busy||!$('compare').open)return;
+ const ref=$('compareText').value,sel=$('choice').value;
+ if(ref.length>MAX)return;
+ const both=sel==='ab'||!ref,pre=sel==='ar'||both;
+ const first=pre?state.a.s:state.b.s,second=both?state.b.s:ref;
+ try{explore31(d,first,second,[pre?'原始输入':'修复预览',both?'修复预览':'对照稿'],$('align').checked,true)}
+ catch{d.replaceChildren(note('逐段展示未完成，请切换到双稿对比，按段重试。'))}
+}
+function linkChoice31(){
+ const off=!$('compareText').value;
+ if(off)$('choice').value='ab';
+ if($('choice').options){$('choice').options[0].disabled=off;$('choice').options[1].disabled=off}
+ show('choiceBar',!!state.a);
+ runInline31()
+}
+function compareNow(){
+ const root=$('comparison');root.replaceChildren();$('inResult').replaceChildren();set('compTag','可选');
+ state.refConflict=false;state.compareSummary='';
+ const ref=$('compareText').value;
+ if(!state.a||!state.b){show('choiceBar',false);if(ref)root.append(note('还没有待检查内容。任意两份稿子可以直接用顶部的「比较两份文本」。'));return}
+ if(!ref){
+  set('compTag',state.edits.length?'查看修复前后':'可选');
+  state.showedRef=false;enableOutput();linkChoice31();return
+ }
+ if(ref.length>MAX){set('comparison','对照文本超限，无法比较。');set('compTag','未能比较');state.refConflict=true;show('choiceBar',false);enableOutput();return}
+ if(!state.showedRef||!$('choice').value)$('choice').value='br';
+ state.showedRef=true;
+ const align=$('align').checked,raw=compareCore(state.a.s,ref,align),out=compareCore(state.b.s,ref,align);
+ state.refConflict=!out.lfEqual;enableOutput();
+ const verdict=out.equal?(out.lfEqual?'预览一致':'对齐后相同'):out.tailOnly?'只差末尾空白':'预览有差异';
+ set('compTag',verdict);
+ const original=Array.from(toLF(ref)).length;
+ const cp=code=>code?info31(String.fromCodePoint(parseInt(code.slice(2),16)))+' '+code:'文本结束';
+ function first(r,label){
+  if(r.equal)return label+'与对照'+(r.lfEqual?'相同（统一换行后）。':'仅在转换排版后相同。');
+  return label+'第 '+r.first.position+' 个码点为'+cp(r.first.left)+'，对照为'+cp(r.first.right)+'。'+(r.differentPositions===null?'长度不同。':'逐位共 '+r.differentPositions+' 处不同。')+(r.swaps?'其中有 '+r.swaps+' 对相邻汉字互换。':'')
+ }
+ const lead=out.tailOnly?'前 '+out.bodyLength+' 个码点相同，只差末尾空格或换行。':verdict;
+ state.compareSummary=lead;
+ root.append(dom('strong',lead,out.lfEqual?'goodText':out.tailOnly||out.equal?'noteText':'problem'));
+ root.append(note('对照 '+(original===out.referenceLength?original:original+' → '+out.referenceLength)+' 码点 · '+out.referenceFlags+' 个标记。首尾空白保留，统一换行编码。'));
+ root.append(dom('div',first(out,'修复预览'),'desc31'));
+ if(!raw.equal&&state.a.s!==state.b.s)root.append(note('修复前的读数另算。'+first(raw,'原始输入')));
+ if(!align&&!out.equal){
+  const alt=compareCore(state.b.s,ref,true);
+  if(alt.formatApplied&&(alt.equal||alt.tailOnly))root.append(note('勾选格式转换后，'+(alt.equal?'两份比较副本相同。':'只剩末尾空格或换行不同。')+'勾选可查看变动了哪些行。'))
+ }
+ if(out.referenceIsStripped||raw.referenceIsStripped)root.append(dom('div','对照稿符合只删方向符和零宽空格的结果，可能仍有错序。','advice'));
+ if(state.hard)root.append(note('对照按预览文本计算。受限时导出的标记版另有用途。'));
+ linkChoice31()
+}
+function bind31(){
+ $('duoBtn').onclick=()=>mode31(true);$('singleBtn').onclick=()=>mode31(false);
+ $('scene').onchange=$('alignAB').onchange=$('lfAB').onchange=()=>recalc31();
+ $('choice').onchange=runInline31;$('compare').ontoggle=runInline31;
+ $('goCompare').onclick=()=>{
+  const ref=prepare31('ref'),sel=$('choice').value;
+  if(!state.a){mode31(true);$('duo').scrollIntoView?.();return}
+  if(!ref||sel==='ab')loadDuo31(prepare31('a'),prepare31('b'),'repair');
+  else loadDuo31(prepare31(sel==='ar'?'a':'b'),ref,'any')
+ };
+ $('grabBoth').onclick=()=>loadDuo31(prepare31('a'),prepare31('b'),'repair');
+ $('repairCompare').onclick=()=>{if(!state.a||state.busy){toast('请先输入要检查的文字。');return}
+  $('choice').value='ab';$('compare').open=true;runInline31();$('choiceBar').scrollIntoView?.({block:'start'})
+ };
+ $('swapAB').onclick=()=>{
+  if(twins.busy.A||twins.busy.B){toast('请等文件读取完毕。');return}
+  const a=twins.A,b=twins.B,x=get31('A'),y=get31('B');
+  refill31('A',b);refill31('B',a);if(!b)$('textA').value=y;if(!a)$('textB').value=x;err31('');recalc31()
+ };
+ $('resetAB').onclick=()=>{if(!allow31(['A','B']))return;refill31('A',null);refill31('B',null);$('alignAB').checked=$('lfAB').checked=false;$('scene').value='any';err31('');recalc31()};
+ $('pairExample').onclick=()=>loadDuo31({name:'示例 A',text:'### 标题\n路费 120 元。\n明天开会。\n请把报告发给我。 '},{name:'示例 B',text:'《标题》\n路费 150 元。\n明天不开会。\n请把报\u200b告发给我。\n'},'version');
+ for(const id of ['A','B']){
+  $('text'+id).oninput=()=>{stop31(id);err31('');recalc31(true)};
+  $('load'+id).onclick=()=>$('pick'+id).click();
+  $('pick'+id).onchange=()=>{const input=$('pick'+id),f=input.files[0];input.value='';open31(id,f)};
+  $('clear'+id).onclick=()=>{refill31(id,null);err31('');recalc31();$('text'+id).focus()};
+  $('from'+id).onchange=()=>{
+   const el=$('from'+id),s=prepare31(el.value);el.value='';
+   if(!s){toast('检查页没有相应的内容。');return}
+   if(!allow31([id]))return;refill31(id,s);err31('');recalc31()
+  };
+  const box=$('box'+id);box.ondragover=e=>{if(Array.from(e.dataTransfer.types).includes('Files')){e.preventDefault();box.classList.add('drag')}};
+  box.ondragleave=()=>box.classList.remove('drag');
+  box.ondrop=e=>{e.preventDefault();e.stopPropagation();box.classList.remove('drag');
+   if(e.dataTransfer.files.length!==1){err31('请向这一侧拖入一个文本文件。');return}open31(id,e.dataTransfer.files[0])}
+ }
+ $('textA').value=$('textB').value='';$('scene').value='any';$('alignAB').checked=$('lfAB').checked=false;labels31()
+}
+function commitAllowed(){return !!state.a&&!state.busy&&!$('copy').disabled&&($('entry').value===toLF(state.source))}
+function output(){
+ if(!commitAllowed())throw Error('请先等待检查完成，并核对当前结果。');
+ const recomputed=applyPlan(state.a,opts()).text;
+ if(recomputed!==state.b.s)throw Error('选项已变更，请重新检查。');
+ const data=state.hard?escapedCopy(state.a.s):recomputed;
+ if(!data||data!==state.exportValue||new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(new TextEncoder().encode(data))!==data)throw Error('导出核验失败。请先检查编码。');
+ return data
+}
+async function copyOut(){
+ let val;try{val=output()}catch(e){toast(e.message);return}
+ const v=state.version;
+ if(navigator.clipboard?.writeText){
+   try{await navigator.clipboard.writeText(val);if(v===state.version)toast('已复制。可在「对照与回读」粘贴验收。');return}catch{}
+ }
+ if(v!==state.version)return;
+ const box=$('manual');show('manual');box.value=val;box.focus();box.select();box.setSelectionRange(0,box.value.length);
+ let done=false;
+ try{done=document.execCommand('copy')}catch{}
+ if(done){show('manual',false);box.value='';toast('已请求复制。请粘贴核对结果。')}
+ else toast('浏览器限制直接复制。已选中文本，请长按或按 Ctrl+C 复制。')
+}
+function saveText(value,name){
+ const blob=new Blob([value],{type:'text/plain;charset=utf-8'});
+ const tag=dom('a');tag.href=URL.createObjectURL(blob);tag.download=name;tag.hidden=true;
+ document.body.append(tag);tag.click();tag.remove();setTimeout(()=>URL.revokeObjectURL(tag.href),30000)
+}
+function download(){
+ try{const v=output();saveText(v,state.hard?'text-marked.txt':state.kind==='md'&&!state.json?'text-reviewed.md':'text-reviewed.txt');toast('已请求下载，请检查浏览器的下载记录。')}
+ catch(e){toast(e.message)}
+}
+function saveReport(){
+ const {a,b,json,field,hashes,summary}=state;if(!a||!hashes||state.busy)return;
+ const rows=['文本检查简报 · 离线版 3.1',new Date().toISOString(),'','输入方式 · '+(state.file?(state.file.zip?'本地 ZIP 内单文件':'本地 UTF-8 文件'):'粘贴或键入，换行统一为 LF'),'检查对象 · '+$('scope').textContent];
+ if(json)rows.push('JSON · 源码 '+json.rawFlags+' 个标记，键和值共 '+json.allFlags+' 个标记，含键 '+json.keyFlags+' 个。额外线索 '+json.hints+' 条。'+(json.duplicates?'存在重复键。':'')+'下文仅列所选字符串。');
+ rows.push(summary,'','原文 · '+a.n+' 码点 / '+a.flags+' 标记 / '+a.extra+' 线索 / 双字方向片段 '+a.pairs+' 组','结果 · '+b.n+' 码点 / '+b.flags+' 标记 / '+b.extra+' 线索 / 方向异常未配对 '+b.oddDir+' 处','实际候选改动 · '+state.edits.length+' 处','重复处理 · '+(state.unstable?'不一致':'本轮选项下文本相同'),'正文导出状态 · '+(state.hard||state.known==='bad'?'关闭':(state.needs||state.refConflict)?'需人工核对':'未触发确认项'),'','类别与计数');
+ for(const [k,v] of a.types)rows.push(k+' × '+v);
+ for(const [k,v] of a.codes)rows.push(k+' × '+v);
+ rows.push('','SHA-256 · UTF-8，未对文件做换行归一化','输入文本或解压后文件 '+(hashes[0]||'未计算'),'所查文本 '+(hashes[1]||'未计算'),'结果文本 '+(hashes[2]||'未计算'));
+ if(state.file?.zip)rows.push('原始 ZIP '+(state.file.zipSha||'未计算'));
+ rows.push('','输入位置 · 行列从 1 起，单位为 Unicode 码点。最多列出 '+MAXLOG+' 项。');
+ for(const e of a.events){const loc=where(a,e.k);rows.push(loc.line+','+loc.col+' · '+e.group+(e.real?' '+ucode(a.c[e.k]):'')+(e.guard?' · 保护区':''))}
+ rows.push('','候选编辑 · 原文起点 / 结果起点均从 1 起，单位为码点。最多列出 '+MAXLOG+' 项。');
+ for(const e of state.edits.slice(0,MAXLOG))rows.push([e.i+1,e.at+1,({zero:'移除零宽空格',pairs:'还原双字',space:'替换特殊空格',join:'移除连接或断行符'})[e.what]].join(' / '));
+ rows.push('','对照结果 · '+($('comparison').textContent?$('compTag').textContent+($('align').checked?'，转换标题与加粗列表':'，仅统一换行'):'未完成'),state.compareSummary||'', '简报不保存原文，不能用来恢复数据。哈希对应检查时的字符串，不代表目标应用已回读。','未判定来源、统计水印、话语意图或事实真伪。');
+ saveText(rows.join('\n')+'\n','text-check-report.txt')
+}
+function crc32(data){
+ let v=-1;for(const x of data){v^=x;for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0)}
+ return (v^-1)>>>0
+}
+const decode=b=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(b);
+async function unpack(buf){
+ const n=buf.byteLength,d=new DataView(buf.buffer,buf.byteOffset,n);
+ const w=i=>d.getUint16(i,true),l=i=>d.getUint32(i,true);
+ const fail=()=>{throw Error('请解压后打开单个 UTF-8 文本。仅支持普通、无密码且只有一个文件的 ZIP。')};
+ if(n<22)fail();let e=n-22;
+ while(e>=Math.max(0,n-65557)&&(l(e)!==0x06054b50||e+22+w(e+20)!==n))e--;
+ if(e<Math.max(0,n-65557)||w(e+4)||w(e+6)||w(e+8)!==1||w(e+10)!==1)fail();
+ const c=l(e+16);
+ if(c+46>e||c+l(e+12)!==e||l(c)!==0x02014b50||w(c+8)&1||l(c+42)!==0||l(0)!==0x04034b50||w(6)!==w(c+8)||w(8)!==w(c+10))fail();
+ const size=l(c+24),count=l(c+20),method=w(c+10),nameLen=w(c+28),start=30+w(26)+w(28);
+ if(size>MAXFILE||start+count!==c||nameLen!==w(26)||c+46+nameLen+w(c+30)+w(c+32)!==e)fail();
+ const name=decode(buf.slice(c+46,c+46+nameLen));
+ if(!name||!/\.(txt|json|md|markdown)$/i.test(name)||name!==decode(buf.slice(30,30+nameLen))||/[\0\\]/.test(name)||name.split('/').includes('..'))fail();
+ const src=buf.slice(start,c);let out;
+ if(method===0)out=src;
+ else if(method===8){
+  try{
+   const reader=new Blob([src]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+   out=new Uint8Array(size);let total=0;
+   while(true){const {done,value}=await reader.read();if(done)break;
+    if(total+value.length>size){await reader.cancel();fail()}out.set(value,total);total+=value.length
+   }
+   if(total!==size)fail()
+  }catch{fail()}
+ }else fail();
+ if(out.length!==size||crc32(out)!==l(c+16))fail();
+ return {name,data:out}
+}
+function fileExt(name){return name.toLowerCase().split('.').pop()}
+async function openFile(file){
+ if(!file)return;
+ if(($('entry').value||$('compareText').value)&&!confirm('打开文件会替换当前输入和对照。继续吗？'))return;
+ const token=++state.fileSeq;
+ clearTimeout(timer);state.busy=true;block();error('');status('正在本地读取…','未完成前禁止导出。');
+ try{
+  if(file.size>MAXFILE)throw Error('文件超过 1 MiB，请按完整段落拆分。');
+  let name=file.name,bytes=new Uint8Array(await file.arrayBuffer()),zip=false,zipSha='';
+  if(fileExt(name)==='zip'){
+    zip=true;
+    zipSha=await hashBytes(bytes);
+    const item=await unpack(bytes);bytes=item.data;name=item.name
+  }
+  if(!/^(txt|md|markdown|json|log|csv|html|htm|xml|yaml|yml|tex|js|py|ts|tsv|jsonl)$/i.test(fileExt(name)))throw Error('请打开 TXT、Markdown、JSON 或支持的 UTF-8 文本文件。');
+  let text;try{text=decode(bytes)}catch{throw Error('无法按 UTF-8 无损解码，请检查源文件编码。')}
+  if(text.length>MAX)throw Error('文本超出长度上限。请按段落分开检查。');
+  if(token!==state.fileSeq)return;
+  state.file={text,zip,zipSha,bytes:bytes.length,display:(zip?'ZIP / ':'')+reveal(name).slice(0,160),ext:fileExt(name)};
+  $('entry').value=text;$('mode').value='auto';wipeRef();start()
+ }catch(e){if(token!==state.fileSeq)return;state.busy=false;start();error('新文件未载入，原输入保持不变。'+e.message)}
+}
+function wipeRef(){state.showedRef=false;$('approve').checked=false;$('compareText').value='';$('align').checked=false;compareNow()}
+function initText(s,ref=''){
+ ++state.fileSeq;state.file=null;$('entry').value=s;$('mode').value='auto';wipeRef();$('compareText').value=ref;
+ $('inspect').open=false;$('compare').open=false;start()
+}
+function input(){
+ ++state.fileSeq;clearTimeout(timer);state.file=null;state.busy=true;state.version++;block();
+ show('fileDesc',false);show('jsonoptions',false);show('prefs',false);show('confirmRow',false);
+ if($('entry').value.length<6000){start();return}
+ resetOutput();set('count','检查中');status('正在检查全文…','请等待结果。');timer=setTimeout(start,155)
+}
+$('self').onclick=selftest;
+$('guide').onclick=()=>{const h=$('help');h.hidden=false;h.open=!h.open;if(!h.open)h.hidden=true};
+$('help').ontoggle=()=>{if(!$('help').open)$('help').hidden=true};
+$('entry').oninput=input;
+$('mode').onchange=()=>{++state.fileSeq;start()};
+$('field').onchange=()=>{try{changeField()}catch(e){resetOutput('无法检查该字段。')}};
+for(const x of ['pairs','zero','space','join'])$(x).onchange=()=>{if(!state.busy&&state.a){try{refresh()}catch{resetOutput('无法核对本次改动，已停止导出。')}}};
+$('clear').onclick=()=>{initText('');$('entry').focus()};
+$('demo').onclick=()=>{
+ if(($('entry').value||$('compareText').value)&&!confirm('载入示例会替换当前输入和对照。继续吗？'))return;
+ initText('请把蓝\u202e本色\u202c子放在桌上。\n\u200b黄本子放在架上。','请把蓝色本子放在桌上。\n黄本子放在架上。')
+};
+$('open').onclick=()=>$('file').click();$('file').onchange=()=>{const f=$('file').files[0];$('file').value='';openFile(f)};
+$('left').ondragover=e=>{if(Array.from(e.dataTransfer.types).includes('Files')){e.preventDefault();$('left').classList.add('drag')}};
+$('left').ondragleave=()=>$('left').classList.remove('drag');
+document.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer.types).includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();$('left').classList.remove('drag');if(!$('duo').hidden){err31('请把文件拖到 A 或 B 输入框内。');return}if(e.dataTransfer.files.length!==1){error('请一次选择一个文件。');return}openFile(e.dataTransfer.files[0])});
+$('approve').onchange=enableOutput;
+for(const v of ['Result','Diff','Mark'])$('t'+v).onclick=()=>{state.view=v;renderView()};
+$('prev').onclick=()=>{state.page=Math.max(0,state.page-1);renderDetails()};
+$('next').onclick=()=>{state.page++;renderDetails()};
+$('compareText').oninput=$('align').onchange=()=>{$('approve').checked=false;show('manual',false);compareNow()};$('wipeRef').onclick=wipeRef;
+$('copy').onclick=copyOut;$('download').onclick=download;$('report').onclick=saveReport;
+window.addEventListener('pageshow',e=>{if(e.persisted)start()});
+$('entry').value='';$('compareText').value='';$('mode').value='auto';$('align').checked=false;
+bind31();start();
+})();
+</script>
+</body>
+</html>
